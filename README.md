@@ -2,15 +2,19 @@
 
 Disciplina: **Compiladores — UTFPR Apucarana**
 Dupla: **Elder Nunes Gonçalves e Gabriel Oliveira de Jesus**
-Etapa atual: **planejamento da 2ª avaliação — analisador sintático**
+Etapa atual: **analisador sintático implementado e testado — análise semântica pendente**
 
-## Estado real do projeto
+## Estado atual do projeto
 
-- O analisador léxico da AP1 está implementado em C++17.
-- A suíte atual possui 13 entradas e verifica somente aceitação/rejeição léxica da linguagem antiga.
-- O analisador sintático **ainda não está implementado**.
-- O lexer ainda precisa ser adaptado à gramática repaginada antes da integração do parser.
-- Este planejamento adota a gramática repaginada enviada pela dupla como referência da sintaxe. O enunciado da avaliação contém exemplos da versão antiga; as diferenças estão documentadas abaixo.
+- Analisadores léxico e sintático implementados manualmente em C++17.
+- Linguagem baseada na gramática GYH repaginada.
+- Parser descendente recursivo com reconhecimento de declarações,
+  expressões, atribuições, entrada, saída, condições, repetições e blocos.
+- Expressões organizadas por níveis de precedência, com suporte
+  a parênteses aritméticos e relacionais.
+- Diagnósticos de erros léxicos e sintáticos com número da linha.
+- Suíte automatizada com 66 testes, executada com zero falhas.
+- Revisão da dupla e preparação da apresentação em andamento.
 
 ## Documentação da nova etapa
 
@@ -19,19 +23,67 @@ Etapa atual: **planejamento da 2ª avaliação — analisador sintático**
 - [Documentação histórica da AP1](docs/LEXICO-AP1.md)
 - [Exemplo de fatorial na sintaxe repaginada](examples/sintatico/fatorial.gyh)
 
-## Compilar e executar o que já existe
+## Compilar e executar
 
-Requisitos: `g++` com C++17 e GNU Make.
+Requisitos: GNU Make, g++ com suporte a C++17 e Bash para os testes.
+
+### Compilar
 
 ```bash
 make
-./lexer tests/teste_leitura.txt
-make run ARQUIVO=tests/testeParte2Valido.txt
-make test
-make clean
 ```
 
-`./lexer` apenas lista tokens; sua aprovação não significa que um programa é sintaticamente válido. O exemplo em `examples/sintatico/` é uma especificação para a próxima etapa e **ainda não é aceito pelo lexer atual**. Não existe alvo de testes sintáticos neste momento.
+### Análise léxica
+
+Lista os tokens encontrados no arquivo:
+
+```bash
+./lexer tests/sintatico/validos/minimo.gyh
+```
+
+Também é possível usar o alvo run:
+
+```bash
+make run
+make run ARQUIVO=tests/sintatico/validos/fatorial.gyh
+```
+
+### Análise sintática
+
+Verifica se o programa segue a gramática GYH:
+
+```bash
+./lexer tests/sintatico/validos/fatorial.gyh --sintatico
+```
+
+Quando o programa é válido, apresenta:
+
+```text
+Programa sintaticamente válido.
+```
+
+Ao encontrar um erro léxico ou sintático, apresenta o diagnóstico
+em stderr e termina com código 1. O sucesso retorna código 0.
+
+### Testes automatizados
+
+```bash
+make test
+```
+
+A suíte atual possui 66 testes léxicos e sintáticos. Ela verifica
+aceitação de entradas válidas, rejeição de entradas inválidas,
+códigos de saída e diagnósticos.
+
+Os testes antigos em tests/textes_lexico/ foram preservados
+como histórico da AP1. A suíte atual usa tests/lexico/ e
+tests/sintatico/.
+
+### Limpar a compilação
+
+```bash
+make clean
+```
 
 ## Mudanças da linguagem
 

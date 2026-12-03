@@ -1,55 +1,126 @@
 # Especificação de implementação — GYH repaginada
 
-## Referências e decisões
+## Referências
 
-Referências lidas: `Gramática GYH-Repaginada.pdf` e `Especificação 2a Avaliação (Trab 2).pdf`, enviados pela dupla. A primeira define a sintaxe adotada; a segunda define prazo, autoria, implementação manual e apresentação de erros. A especificação contém exemplos da linguagem antiga e não deve ser copiada literalmente para os testes novos.
+O projeto utiliza a Gramática GYH-Repaginada para definir a sintaxe da linguagem e a Especificação da 2ª Avaliação para os requisitos de autoria, implementação manual e apresentação de erros.
 
-Decisões propostas para implementação, sem atribuí-las ao professor:
+Os exemplos da linguagem antiga presentes na especificação foram adaptados à gramática repaginada.
 
-- Analisador descendente recursivo manual, com consumo integral da entrada.
-- Remover recursão à esquerda das expressões por laços.
-- `*` e `/` têm precedência sobre `+` e `-`; operadores de cada nível associam à esquerda.
-- `and` e `or` permanecem no mesmo nível, como no PDF. Não introduzir precedência extra de `and`.
+## Decisões da implementação
+
+- Analisador sintático descendente recursivo, implementado manualmente em C++17.
+- Reconhecimento completo da entrada, com verificação de EOF.
+- Recursão à esquerda das expressões substituída por laços.
+- Multiplicação e divisão têm precedência sobre soma e subtração.
+- Operadores aritméticos do mesmo nível são reconhecidos em sequência da esquerda para a direita.
+- `and` e `or` pertencem ao mesmo nível, conforme a gramática.
 - `else` pertence ao `if` não pareado mais próximo.
-- Listas de declarações, de comandos e blocos têm ao menos um elemento.
-- A gramática não contém sinal unário, `print` de expressão nem separador `;`.
-- Manter comentários `#` e regra de cadeias do lexer existente como convenção herdada; a gramática repaginada não especifica comentários nem escapes.
-- Não implementar verificação de declaração prévia ou tipos nesta etapa: isso é análise semântica.
-- Parar no primeiro erro; não implementar recuperação silenciosa nem imprimir sucesso após erro.
+- Listas de declarações, listas de comandos e blocos exigem pelo menos um elemento.
+- Sinais unários, `print` de expressão e separador `;` não fazem parte da gramática.
+- Comentários iniciados por `#` e o reconhecimento de cadeias foram mantidos do lexer anterior.
+- A análise termina no primeiro erro.
+- Verificação de declaração prévia e compatibilidade entre tipos não fazem parte desta etapa.
+- O analisador verifica a estrutura dos programas, sem executar os comandos nem calcular resultados.
 
 ## Forma operacional das produções
 
-Notação: `{ X }` significa zero ou mais repetições e `[ X ]` representa opcionalidade. Colchetes **entre aspas** são tokens literais.
+Na notação abaixo, `{ X }` significa zero ou mais repetições e `[ X ]` representa opcionalidade. Colchetes entre aspas são símbolos literais da linguagem.
+
+O EOF representa o fim do arquivo e é produzido pelo lexer. Ele não é escrito no programa GYH.
 
 ```ebnf
 Programa = "[" "dec" "]" ListaDeclaracoes "[" "prog" "]" ListaComandos EOF ;
+
 ListaDeclaracoes = Declaracao { Declaracao } ;
+
 Declaracao = VAR "[" TipoVar "]" ;
+
 TipoVar = "integer" | "float" ;
-ExpressaoAritmetica = TermoAritmetico { ("+" | "-") TermoAritmetico } ;
-TermoAritmetico = FatorAritmetico { ("*" | "/") FatorAritmetico } ;
-FatorAritmetico = NUMINT | NUMREAL | VAR | "(" ExpressaoAritmetica ")" ;
-ExpressaoRelacional = TermoRelacional { ("or" | "and") TermoRelacional } ;
-TermoRelacional = ExpressaoAritmetica OP_REL ExpressaoAritmetica
-                | "(" ExpressaoRelacional ")" ;
+
+ExpressaoAritmetica =
+    TermoAritmetico { ("+" | "-") TermoAritmetico } ;
+
+TermoAritmetico =
+    FatorAritmetico { ("*" | "/") FatorAritmetico } ;
+
+FatorAritmetico =
+    NUMINT | NUMREAL | VAR | "(" ExpressaoAritmetica ")" ;
+
+ExpressaoRelacional =
+    TermoRelacional { ("or" | "and") TermoRelacional } ;
+
+TermoRelacional =
+    ExpressaoAritmetica OP_REL ExpressaoAritmetica
+    | "(" ExpressaoRelacional ")" ;
+
 ListaComandos = Comando { Comando } ;
-Comando = Atribuicao | Entrada | Saida | Condicao | Repeticao | SubAlgoritmo ;
+
+Comando =
+    Atribuicao | Entrada | Saida
+    | Condicao | Repeticao | SubAlgoritmo ;
+
 Atribuicao = VAR "<<" ExpressaoAritmetica ;
+
 Entrada = "read" VAR ;
+
 Saida = "print" (VAR | CADEIA) ;
-Condicao = "if" ExpressaoRelacional "then" Comando [ "else" Comando ] ;
-Repeticao = "while" ExpressaoRelacional "then" Comando ;
+
+Condicao =
+    "if" ExpressaoRelacional "then" Comando [ "else" Comando ] ;
+
+Repeticao =
+    "while" ExpressaoRelacional "then" Comando ;
+
 SubAlgoritmo = "start" ListaComandos "end" ;
+
 OP_REL = "<" | "<=" | ">" | ">=" | "==" | "<>" ;
 ```
 
-A forma opcional de `else` precisa da convenção descrita acima. Esta reescrita **não prova que a gramática completa é LL(1)**.
+Os pontos e vírgulas acima encerram as produções da notação EBNF. Eles não representam separadores nos programas GYH.
 
-## Atenção especial aos parênteses
+A associação do `else` ao `if` mais próximo é aplicada durante o reconhecimento do comando condicional.
 
-Em `TermoRelacional`, as duas alternativas podem começar por `(`. Escolher sempre uma comparação entre expressões aritméticas rejeitaria `(A < B)`, e escolher sempre agrupamento relacional rejeitaria `(A + 1) < B`.
+## Reconhecimento das expressões
 
-Casos que devem ser aceitos:
+A implementação organiza as expressões nos seguintes níveis.
+
+| Função | Responsabilidade |
+|---|---|
+| `parserExpressaoGeral` | Operadores booleanos `and` e `or` |
+| `parserComparacao` | Operadores relacionais |
+| `parserSoma` | Soma e subtração |
+| `parserProduto` | Multiplicação e divisão |
+| `parserPrimario` | Números, variáveis e expressões entre parênteses |
+
+Cada nível chama o seguinte para reconhecer seus operandos. Essa organização preserva a precedência dos operadores.
+
+Por exemplo, em `X + 4 * 2`, `parserProduto` reconhece `4 * 2` dentro do segundo operando de `parserSoma`.
+
+### Categorias sintáticas
+
+As funções internas retornam uma categoria que descreve a estrutura reconhecida.
+
+```cpp
+enum class CategoriaExpressao {
+    ARITMETICA,
+    RELACIONAL,
+    INVALIDA
+};
+```
+
+| Categoria | Significado |
+|---|---|
+| `ARITMETICA` | Número, variável ou expressão aritmética |
+| `RELACIONAL` | Comparação ou combinação booleana de condições |
+| `INVALIDA` | Falha durante o reconhecimento |
+
+Essas categorias descrevem a forma da expressão. Elas não representam os tipos declarados das variáveis, como `integer` e `float`.
+
+As operações aritméticas e comparações exigem operandos aritméticos. Os operadores booleanos exigem operandos relacionais.
+
+### Tratamento dos parênteses
+
+A gramática permite tanto expressões aritméticas quanto condições entre parênteses.
 
 ```text
 if (A + 1) < B then print A
@@ -59,15 +130,44 @@ if ((A + 1)) < B then print A
 if A < (B + C) then print A
 ```
 
-Para manter reconhecimento sem backtracking, propor um núcleo de expressões por níveis: primário (valores e expressão entre parênteses), multiplicação/divisão, soma/subtração, uma comparação e sequência booleana. Cada resultado carrega uma categoria **sintática** aritmética ou relacional. Exigir operandos aritméticos nas contas/comparações e relacionais nos booleanos; atribuição exige resultado aritmético e condição exige relacional. Assim, os parênteses podem envolver qualquer categoria internamente sem aceitar `(A < B) + C`, `A < B < C` ou `A and B`. Isso é controle de forma gramatical, sem inferir tipos declarados das variáveis.
+Ao encontrar `(`, `parserPrimario` chama `parserExpressaoGeral`, exige `)` e preserva a categoria da expressão interna.
 
-Se a dupla preferir outra técnica, documentar e testar a decisão antes de integrar; não anunciar LL(1) ou ausência de backtracking sem garantir isso na implementação.
+Os níveis seguintes verificam se essa categoria é permitida na operação encontrada. Isso permite rejeitar construções como:
 
-## Contrato entre arquivos (a implementar)
+```text
+(A < B) + C
+A and B
+```
 
-Reaproveitar os tipos `Token`, `TipoToken`, `Lexer` e a função `proximoToken(Lexer*)`. Os nomes internos existentes podem continuar (`PC_LER` para `read`, por exemplo), desde que a tabela de lexemas seja alterada. Substituir `DELIM` por `INI_DELIM` e `FIM_DELIM` nos tokens e na conversão dos nomes.
+Uma comparação reconhece um único operador relacional entre duas expressões aritméticas. Assim, `A < B < C` deixa um operador excedente e é rejeitado pelo reconhecimento do contexto.
 
-Interface proposta em `include/parser.h`:
+A implementação utiliza o token atual para decidir os próximos passos e avança sem retroceder a leitura. A organização adotada não constitui uma demonstração formal de que a gramática original completa seja LL(1).
+
+### Funções de entrada das expressões
+
+- `parserExpressaoAritmetica` chama o reconhecimento geral e exige categoria `ARITMETICA`. É utilizada nas atribuições.
+- `parserExpressaoRelacional` chama o reconhecimento geral e exige categoria `RELACIONAL`. É utilizada nas condições de `if` e `while`.
+
+## Organização da implementação
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `include/token.h` | Tipos de tokens e estrutura `Token` |
+| `src/token.cpp` | Conversão dos tipos de tokens em nomes |
+| `include/lexer.h` | Estrutura e interface do lexer |
+| `src/lexer.cpp` | Reconhecimento dos lexemas, comentários e erros léxicos |
+| `include/parser.h` | Estrutura e interface compartilhada do parser |
+| `src/parser.cpp` | Núcleo, declarações, programa e expressões |
+| `src/parser_comandos.cpp` | Comandos, listas de comandos e blocos |
+| `src/main.cpp` | Leitura dos argumentos, abertura do arquivo e seleção do modo |
+| `Makefile` | Compilação e execução dos testes |
+| `tests/executar_testes.sh` | Executor da suíte léxica e sintática |
+
+Os nomes internos dos tokens foram reaproveitados. Por exemplo, `PC_LER` corresponde ao lexema `read` e `PC_REAL` corresponde a `float`.
+
+Os colchetes são representados por `INI_DELIM` e `FIM_DELIM`.
+
+## Estado do parser
 
 ```cpp
 struct Parser {
@@ -75,50 +175,163 @@ struct Parser {
     Token atual;
     bool erro;
 };
-void parserInicializar(Parser *parser, Lexer *lexer);
-bool parserAvancar(Parser *parser);
-bool parserConsumir(Parser *parser, TipoToken esperado);
-bool parserErro(Parser *parser, const char *esperado);
-bool parserPrograma(Parser *parser);
-bool parserListaDeclaracoes(Parser *parser);
-bool parserDeclaracao(Parser *parser);
-bool parserExpressaoAritmetica(Parser *parser);
-bool parserExpressaoRelacional(Parser *parser);
-bool parserListaComandos(Parser *parser);
-bool parserComando(Parser *parser);
 ```
 
-- Inicializar carrega o primeiro token; `TOKEN_ERRO` marca falha imediatamente.
-- Toda função retorna `false` ao falhar, sem consumir novos tokens após erro.
-- `parserConsumir` compara tipo e avança apenas no sucesso; EOF aceito sem solicitar tokens indefinidamente.
-- Funções de expressão deixam em `atual` o primeiro token não pertencente à expressão, permitindo `then`, `)`, outro comando ou EOF.
-- Núcleo e declarações: `parser.cpp`; expressão: `parser_expressoes.cpp`; comandos: `parser_comandos.cpp`.
-- `parserListaComandos` exige primeiro comando e repete enquanto o próximo token inicia comando (`VAR`, `read`, `print`, `if`, `while`, `start`). O chamador valida o fechamento adequado: `end` no bloco ou EOF no programa.
-- `if` consome apenas um comando em cada ramo; múltiplos comandos exigem `start ... end`.
-- Formato proposto: `Erro sintático na linha N: esperado <descrição>, encontrado <tipo> ("lexema")`.
-- `TOKEN_ERRO` já vem diagnosticado pelo lexer; propagar falha sem segunda mensagem enganosa.
-- CLI proposta: `./sintatico arquivo.gyh`, sucesso com retorno 0, falha com retorno diferente de 0. Manter modo léxico separado e documentado.
-
-## Matriz mínima de validação
-
-| Grupo | Casos |
+| Campo | Função |
 |---|---|
-| Estrutura | programa mínimo, múltiplas declarações, inteiro e real, ausência de `[dec]`/`[prog]`, declaração/comando vazio, token após fim |
-| Aritmética | todos os operadores, precedência, parênteses aninhados, operando ausente, parêntese aberto, unário inválido |
-| Relações | os seis operadores, `and`/`or` misturados, ambos os usos de parênteses, comparação encadeada inválida |
-| Atribuição | inteiro, real, variável, expressão; ausência de `<<`; tentativa de atribuir comparação |
-| Entrada/saída | `read VAR`, `print VAR`, `print CADEIA`; rejeitar `read 1`, `print 1` e `print A + B` |
-| Controle | if simples, if/else, else mais próximo, while com then, blocos aninhados; then/end ausente, else solto, bloco vazio |
-| Léxico | palavras novas, variáveis maiúsculas, símbolos novos, caractere inválido e cadeia sem fechamento; sem diagnóstico sintático duplicado |
-| Diagnóstico | código de saída e linha correta, incluindo erro no fim de uma linha e EOF |
+| `lexer` | Acesso ao analisador léxico para solicitar tokens |
+| `atual` | Token que está sendo examinado |
+| `erro` | Indica se a análise encontrou uma falha |
 
-A rotina atual de leitura incrementa a linha ao carregar a quebra de linha; revisar a contagem antes da integração para evitar erro deslocado em tokens imediatamente antes de `\n`.
+### Operações básicas
+
+- `parserInicializar` conecta o parser ao lexer, inicia o estado e carrega o primeiro token.
+- `parserAvancar` solicita o próximo token e registra falha se receber `TOKEN_ERRO`.
+- `parserConsumir` confere o tipo esperado e avança quando há correspondência. Ao reconhecer EOF esperado, retorna sucesso sem solicitar outro token.
+- `parserErro` apresenta o diagnóstico e marca o estado de erro.
+
+As funções de reconhecimento retornam `bool` ou `CategoriaExpressao`, conforme sua responsabilidade. Após um erro, a falha é propagada sem continuar consumindo tokens.
+
+## Declarações e estrutura do programa
+
+- `parserTipoVar` aceita `integer` ou `float`.
+- `parserDeclaracao` reconhece `VAR "[" TipoVar "]"`.
+- `parserListaDeclaracoes` exige uma declaração e reconhece outras enquanto o token atual for `VAR`.
+- `parserPrograma` confere `[dec]`, declarações, `[prog]`, comandos e EOF.
+
+A exigência de EOF garante que não restem tokens fora da estrutura reconhecida.
+
+## Comandos e blocos
+
+- `parserListaComandos` exige um comando inicial e continua enquanto o token atual puder iniciar outro comando.
+- `parserComando` seleciona o reconhecimento adequado pelo token atual.
+- `parserAtribuicao` reconhece variável, `<<` e expressão aritmética.
+- `parserEntrada` reconhece `read` seguido de variável.
+- `parserSaida` reconhece `print` seguido de variável ou cadeia.
+- `parserCondicao` reconhece `if`, condição, `then`, comando e um possível `else` com comando.
+- `parserRepeticao` reconhece `while`, condição, `then` e comando.
+- `parserSubAlgoritmo` reconhece `start`, lista não vazia de comandos e `end`.
+
+Os ramos de `if` e o corpo de `while` contêm um comando. Para agrupar vários comandos, utiliza-se `start ... end`.
+
+O fechamento da lista é conferido por quem a chamou. O bloco exige `end`, enquanto o programa exige EOF.
+
+## Diagnósticos
+
+O formato dos erros sintáticos é:
+
+```text
+Erro sintático na linha N: esperado <descrição>, encontrado <tipo> ("lexema")
+```
+
+O formato dos erros léxicos é:
+
+```text
+Erro Léxico na linha N: Desconhecido "lexema"
+```
+
+O lexer apresenta o erro léxico e retorna `TOKEN_ERRO`. O parser propaga essa falha, evitando um segundo diagnóstico sintático para o mesmo erro.
+
+O número apresentado corresponde à linha do token encontrado. Quando falta um elemento antes do fim do arquivo, o diagnóstico utiliza a posição de EOF.
+
+## Compilação e execução
+
+Requisitos:
+
+- g++ com suporte a C++17.
+- GNU Make.
+- Bash para executar a suíte de testes.
+
+### Compilar
+
+```bash
+make
+```
+
+### Análise léxica
+
+```bash
+./lexer tests/sintatico/validos/minimo.gyh
+```
+
+Esse modo lista os tokens encontrados.
+
+O alvo `run` também executa a análise léxica:
+
+```bash
+make run
+make run ARQUIVO=tests/sintatico/validos/fatorial.gyh
+```
+
+### Análise sintática
+
+```bash
+./lexer tests/sintatico/validos/fatorial.gyh --sintatico
+```
+
+Quando o programa é válido, apresenta:
+
+```text
+Programa sintaticamente válido.
+```
+
+O sucesso retorna código 0. Erros de análise, argumentos ou abertura do arquivo retornam código 1.
+
+### Testes automatizados
+
+```bash
+make test
+```
+
+### Limpar a compilação
+
+```bash
+make clean
+```
+
+## Validação realizada
+
+A suíte atual contém 66 testes:
+
+- 9 testes léxicos.
+- 57 testes sintáticos.
+
+A execução verificada terminou com 66 testes e zero falhas. A compilação também terminou sem erros ou warnings.
+
+O executor verifica:
+
+- Aceitação das entradas válidas.
+- Rejeição das entradas inválidas.
+- Códigos de saída.
+- Ausência de mensagens em stderr para entradas válidas.
+- Tipo de erro, número da linha e trecho esperado do diagnóstico.
+- Um único diagnóstico por entrada inválida.
+- Ausência de mensagem de sucesso após erro.
+
+Os testes atuais estão em `tests/lexico/` e `tests/sintatico/`. Os arquivos em `tests/textes_lexico/` foram preservados como histórico da AP1.
+
+### Cobertura dos casos
+
+| Grupo | Casos incluídos |
+|---|---|
+| Estrutura | Programa mínimo, múltiplas declarações, seções ausentes, listas vazias e token excedente |
+| Aritmética | Operadores, parênteses, operando ausente e sinal unário inválido |
+| Relações | Operadores relacionais, booleanos, agrupamentos e comparação encadeada inválida |
+| Atribuição | Expressões aritméticas, ausência de `<<` e comparação em posição inválida |
+| Entrada e saída | Variáveis, cadeias e operandos inválidos para `read` e `print` |
+| Controle | Condicionais, associação de `else`, repetições, blocos aninhados e fechamentos ausentes |
+| Léxico | Símbolos novos, sintaxe antiga inválida, caracteres desconhecidos e cadeia sem fechamento |
+| Diagnósticos | Retornos, mensagens, linhas e propagação de erros léxicos |
 
 ## Checklist final
 
-- [ ] Lexer migrado e testes antigos reclassificados como históricos.
-- [ ] Todos os módulos do parser implementados manualmente.
-- [ ] Matriz de casos executada com verificação de retornos e mensagens.
-- [ ] Makefile compila módulos novos e executa testes sem mascarar falhas.
-- [ ] Primeira linha da main contém nomes da dupla; conferir RAs existentes.
-- [ ] README reflete os comandos realmente disponíveis após integração.
+- [x] Lexer adaptado à gramática repaginada.
+- [x] Testes da AP1 preservados como históricos.
+- [x] Parser implementado manualmente.
+- [x] Núcleo, declarações, expressões e comandos integrados.
+- [x] Makefile compila todos os módulos e executa a suíte atual.
+- [x] Suíte executada com 66 testes e zero falhas.
+- [x] Primeira linha da main contém nomes e RAs da dupla.
+- [ ] Concluir a conferência da documentação e registrar as alterações no Git.
+- [ ] Concluir a revisão cruzada da dupla.
+- [ ] Preparar a demonstração e a explicação para a apresentação.
