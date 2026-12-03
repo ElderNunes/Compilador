@@ -57,12 +57,32 @@ bool parserComando(Parser *parser) {
 
 // Atribuicao = VAR "<<" ExpressaoAritmetica ;
 bool parserAtribuicao(Parser *parser) {
+    if (parser->erro) {
+        return false;
+    }
+
+    // Preserva o nome e a linha do destino.
+    Token destino = parser->atual;
+
     if (!parserConsumir(parser, VAR)) {
         return false;
     }
 
     if (!parserConsumir(parser, ATRIB)) {
         return false;
+    }
+
+    if (parser->semantico != nullptr) {
+        const Simbolo *simbolo = semanticoExigirDeclarada(
+            parser->semantico,
+            destino.lexema,
+            destino.linha
+        );
+
+        if (simbolo == nullptr) {
+            parser->erro = true;
+            return false;
+        }
     }
 
     return parserExpressaoAritmetica(parser);
@@ -74,6 +94,23 @@ bool parserEntrada(Parser *parser) {
         return false;
     }
 
+    if (parser->atual.tipo != VAR) {
+        return parserErro(parser, nomeTipoToken(VAR));
+    }
+
+    if (parser->semantico != nullptr) {
+        const Simbolo *simbolo = semanticoExigirDeclarada(
+            parser->semantico,
+            parser->atual.lexema,
+            parser->atual.linha
+        );
+
+        if (simbolo == nullptr) {
+            parser->erro = true;
+            return false;
+        }
+    }
+
     return parserConsumir(parser, VAR);
 }
 
@@ -83,11 +120,28 @@ bool parserSaida(Parser *parser) {
         return false;
     }
 
-    if (parser->atual.tipo == VAR || parser->atual.tipo == CADEIA) {
+    if (parser->atual.tipo == CADEIA) {
         return parserAvancar(parser);
     }
 
-    return parserErro(parser, "variável ou cadeia");
+    if (parser->atual.tipo != VAR) {
+        return parserErro(parser, "variável ou cadeia");
+    }
+
+    if (parser->semantico != nullptr) {
+        const Simbolo *simbolo = semanticoExigirDeclarada(
+            parser->semantico,
+            parser->atual.lexema,
+            parser->atual.linha
+        );
+
+        if (simbolo == nullptr) {
+            parser->erro = true;
+            return false;
+        }
+    }
+
+    return parserConsumir(parser, VAR);
 }
 
 // Condicao = "if" ExpressaoRelacional "then" Comando [ "else" Comando ] ;

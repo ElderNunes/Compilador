@@ -3,12 +3,14 @@
 
 #include "lexer.h"
 #include "token.h"
+#include "semantico.h"
 
 // Estado usado durante a análise sintática.
 struct Parser {
     Lexer *lexer;
     Token atual;
     bool erro;
+    Semantico *semantico;
 };
 
 // Classifica a estrutura reconhecida durante a análise de expressões.
@@ -19,7 +21,11 @@ enum class CategoriaExpressao {
 };
 
 // Prepara o parser e carrega o primeiro token.
-void parserInicializar(Parser *parser, Lexer *lexer);
+void parserInicializar(
+    Parser *parser,
+    Lexer *lexer,
+    Semantico *semantico = nullptr
+);
 
 // Solicita o próximo token ao analisador léxico.
 bool parserAvancar(Parser *parser);
