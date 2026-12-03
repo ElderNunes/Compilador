@@ -6,6 +6,7 @@
 #include "lexer.h"
 #include "parser.h"
 #include "token.h"
+#include "semantico.h"
 
 static void imprimirToken(const Token *t) {
     if (t->tipo == TOKEN_EOF) {
@@ -18,16 +19,30 @@ static void imprimirToken(const Token *t) {
 
 int main(int argc, char *argv[]) {
     bool modoSintatico = false;
+    bool modoSemantico = false;
 
-    if (argc == 3) {
-        if (strcmp(argv[2], "--sintatico") != 0) {
+    if (argc == 3)
+    {
+        if (strcmp(argv[2], "--sintatico") == 0)
+        {
+            modoSintatico = true;
+        }
+        else if (strcmp(argv[2], "--semantico") == 0)
+        {
+            modoSemantico = true;
+        }
+        else
+        {
             fprintf(stderr, "Opção desconhecida: %s\n", argv[2]);
             return 1;
         }
-
-        modoSintatico = true;
-    } else if (argc != 2) {
-        fprintf(stderr, "Uso: %s <arquivo> [--sintatico]\n", argv[0]);
+    }
+    else if (argc != 2)
+    {
+        fprintf(
+            stderr,
+            "Uso: %s <arquivo> [--sintatico|--semantico]\n",
+            argv[0]);
         return 1;
     }
 
@@ -43,16 +58,31 @@ int main(int argc, char *argv[]) {
 
     bool sucesso = true;
 
-    if (modoSintatico) {
-        Parser parser;
-        parserInicializar(&parser, &lex);
+if (modoSintatico || modoSemantico) {
+    Semantico semantico;
+    Semantico *estadoSemantico = nullptr;
 
-        sucesso = parserPrograma(&parser);
+    if (modoSemantico) {
+        semanticoInicializar(&semantico);
+        estadoSemantico = &semantico;
+    }
 
-        if (sucesso) {
+    Parser parser;
+    parserInicializar(&parser, &lex, estadoSemantico);
+
+    sucesso = parserPrograma(&parser);
+
+    if (sucesso) {
+        if (modoSemantico) {
+            printf(
+                "Verificações de declarações concluídas. "
+                "Checagem de tipos pendente.\n"
+            );
+        } else {
             printf("Programa sintaticamente válido.\n");
         }
-    } else {
+    }
+} else {
         Token t;
 
         do {

@@ -1,8 +1,9 @@
 #include <cstdio>
 #include "parser.h"
 
-void parserInicializar(Parser *parser, Lexer *lexer) {
+void parserInicializar(Parser *parser, Lexer *lexer, Semantico *semantico) {
     parser->lexer = lexer;
+    parser->semantico = semantico;
     parser->erro = false;
 
     parserAvancar(parser);
@@ -72,6 +73,9 @@ bool parserTipoVar(Parser *parser) {
 }
 
 bool parserDeclaracao(Parser *parser) {
+    // Guarda o nome e a linha antes de consumir a variável.
+    Token variavel = parser->atual;
+
     if (!parserConsumir(parser, VAR)) {
         return false;
     }
@@ -80,11 +84,41 @@ bool parserDeclaracao(Parser *parser) {
         return false;
     }
 
+    // Guarda o token do tipo antes de avançar.
+    TipoToken tokenTipo = parser->atual.tipo;
+
     if (!parserTipoVar(parser)) {
         return false;
     }
 
-    return parserConsumir(parser, FIM_DELIM);
+    if (!parserConsumir(parser, FIM_DELIM)) {
+        return false;
+    }
+
+    // Cadastra somente quando o modo semântico estiver ativado.
+    if (parser->semantico != nullptr) {
+        TipoSemantico tipo;
+
+        if (tokenTipo == PC_INT) {
+            tipo = TipoSemantico::INTEIRO;
+        } else {
+            tipo = TipoSemantico::REAL;
+        }
+
+        bool cadastrou = semanticoDeclarar(
+            parser->semantico,
+            variavel.lexema,
+            tipo,
+            variavel.linha
+        );
+
+        if (!cadastrou) {
+            parser->erro = true;
+            return false;
+        }
+    }
+
+    return true;
 }
 
 bool parserListaDeclaracoes(Parser *parser) {
@@ -210,12 +244,32 @@ CategoriaExpressao parserPrimario(Parser *parser) {
     switch (parser->atual.tipo) {
         case NUM_INT:
         case NUM_REAL:
-        case VAR:
             if (!parserAvancar(parser)) {
                 return CategoriaExpressao::INVALIDA;
             }
 
             return CategoriaExpressao::ARITMETICA;
+
+        case VAR: {
+            if (parser->semantico != nullptr) {
+                const Simbolo *simbolo = semanticoExigirDeclarada(
+                    parser->semantico,
+                    parser->atual.lexema,
+                    parser->atual.linha
+                );
+
+                if (simbolo == nullptr) {
+                    parser->erro = true;
+                    return CategoriaExpressao::INVALIDA;
+                }
+            }
+
+            if (!parserAvancar(parser)) {
+                return CategoriaExpressao::INVALIDA;
+            }
+
+            return CategoriaExpressao::ARITMETICA;
+        }
 
         case ABRE_PAR: {
             if (!parserConsumir(parser, ABRE_PAR)) {
