@@ -20,6 +20,13 @@ enum class CategoriaExpressao {
     INVALIDA
 };
 
+// Resultado do reconhecimento de uma expressão: forma sintática e tipo.
+// O tipo só é calculado no modo semântico; fora dele fica INVALIDO.
+struct ResultadoExpressao {
+    CategoriaExpressao categoria;
+    TipoSemantico tipo;
+};
+
 // Prepara o parser e carrega o primeiro token.
 void parserInicializar(
     Parser *parser,
@@ -62,7 +69,8 @@ bool parserSubAlgoritmo(Parser *parser);
 // Reconhece um programa completo.
 bool parserPrograma(Parser *parser);
 
-bool parserExpressaoAritmetica(Parser *parser);
+// Se 'tipo' for informado, recebe o tipo semântico da expressão.
+bool parserExpressaoAritmetica(Parser *parser, TipoSemantico *tipo = nullptr);
 bool parserExpressaoRelacional(Parser *parser);
 
 // Reconhece e consome um operador relacional.
@@ -72,18 +80,18 @@ bool parserOperadorRelacional(Parser *parser);
 bool parserOperadorBooleano(Parser *parser);
 
 // Reconhece número, variável ou expressão entre parênteses.
-CategoriaExpressao parserPrimario(Parser *parser);
+ResultadoExpressao parserPrimario(Parser *parser);
 
 // Reconhecerá os níveis de uma expressão completa.
-CategoriaExpressao parserExpressaoGeral(Parser *parser);
+ResultadoExpressao parserExpressaoGeral(Parser *parser);
 
 // Reconhece produtos e divisões entre expressões aritméticas.
-CategoriaExpressao parserProduto(Parser *parser);
+ResultadoExpressao parserProduto(Parser *parser);
 
 // Reconhece somas e subtrações entre produtos.
-CategoriaExpressao parserSoma(Parser *parser);
+ResultadoExpressao parserSoma(Parser *parser);
 
 // Reconhece uma comparação ou preserva a categoria de uma expressão.
-CategoriaExpressao parserComparacao(Parser *parser);
+ResultadoExpressao parserComparacao(Parser *parser);
 
 #endif

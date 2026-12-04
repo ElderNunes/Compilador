@@ -68,12 +68,17 @@ bool parserAtribuicao(Parser *parser) {
         return false;
     }
 
+    // A linha do '<<' é a usada no diagnóstico de tipos incompatíveis.
+    Token operador = parser->atual;
+
     if (!parserConsumir(parser, ATRIB)) {
         return false;
     }
 
+    const Simbolo *simbolo = nullptr;
+
     if (parser->semantico != nullptr) {
-        const Simbolo *simbolo = semanticoExigirDeclarada(
+        simbolo = semanticoExigirDeclarada(
             parser->semantico,
             destino.lexema,
             destino.linha
@@ -85,7 +90,24 @@ bool parserAtribuicao(Parser *parser) {
         }
     }
 
-    return parserExpressaoAritmetica(parser);
+    TipoSemantico tipoExpressao = TipoSemantico::INVALIDO;
+
+    if (!parserExpressaoAritmetica(parser, &tipoExpressao)) {
+        return false;
+    }
+
+    if (simbolo != nullptr &&
+        !semanticoVerificarAtribuicao(
+            parser->semantico,
+            destino.lexema,
+            simbolo->tipo,
+            tipoExpressao,
+            operador.linha)) {
+        parser->erro = true;
+        return false;
+    }
+
+    return true;
 }
 
 // Entrada = "read" VAR ;

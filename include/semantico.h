@@ -56,4 +56,45 @@ const Simbolo *semanticoExigirDeclarada(
     int linha
 );
 
+// Nome do tipo para mensagens de erro.
+const char *semanticoNomeTipo(TipoSemantico tipo);
+
+// Tipo de +, -, * e /. Retorna INVALIDO e registra erro se algum operando
+// não for numérico. A divisão sempre produz REAL.
+TipoSemantico semanticoTipoAritmetico(
+    Semantico *semantico,
+    const char *operador,
+    TipoSemantico esquerda,
+    TipoSemantico direita,
+    int linha
+);
+
+// Tipo de <, <=, >, >=, == e <>: operandos numéricos, resultado LOGICO.
+TipoSemantico semanticoTipoComparacao(
+    Semantico *semantico,
+    const char *operador,
+    TipoSemantico esquerda,
+    TipoSemantico direita,
+    int linha
+);
+
+// Tipo de and/or: exige dois operandos LOGICO.
+TipoSemantico semanticoTipoBooleano(
+    Semantico *semantico,
+    const char *operador,
+    TipoSemantico esquerda,
+    TipoSemantico direita,
+    int linha
+);
+
+// Confere se a expressão pode ser atribuída ao destino (REAL aceita INTEIRO;
+// INTEIRO não aceita REAL).
+bool semanticoVerificarAtribuicao(
+    Semantico *semantico,
+    const std::string &destino,
+    TipoSemantico tipoDestino,
+    TipoSemantico tipoExpressao,
+    int linha
+);
+
 #endif
