@@ -291,7 +291,7 @@ make clean
 
 ## Validação realizada
 
-A suíte atual contém 66 testes:
+A suíte léxica e sintática contém 66 testes (a suíte completa, com a semântica, é descrita no README):
 
 - 9 testes léxicos.
 - 57 testes sintáticos.

@@ -1,0 +1,12 @@
+[dec]
+X[integer]
+X1[float]
+XX[integer]
+Ab[integer]
+AB[float]
+[prog]
+X << 1
+X1 << X
+XX << X + X
+Ab << 1
+AB << Ab

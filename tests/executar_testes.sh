@@ -28,6 +28,8 @@ executar_valido() {
     elif [ -n "$erro" ]; then falhar "$arq aceito, mas escreveu em stderr: $erro"
     elif [ "$1" = "--sintatico" ] && [[ "$saida" != *"sintaticamente válido"* ]]; then
         falhar "$arq sem mensagem de sucesso"
+    elif [ "$1" = "--semantico" ] && [[ "$saida" != *"semanticamente válido"* ]]; then
+        falhar "$arq sem mensagem de sucesso"
     else printf '[OK] %s aceito\n' "$arq"; fi
 }
 
@@ -42,7 +44,7 @@ executar_invalido() {
     elif [ "$(printf '%s\n' "$erro" | wc -l)" -ne 1 ]; then falhar "$arq: esperado exatamente 1 linha de erro, veio: $erro"
     elif [[ "$erro" != "$tipo na linha $linha:"* ]]; then falhar "$arq: esperado '$tipo na linha $linha:', veio: $erro"
     elif [[ "$erro" != *"$trecho"* ]]; then falhar "$arq: esperado trecho '$trecho', veio: $erro"
-    elif [[ "$saida" == *"sintaticamente válido"* || "$saida" == *"Verificações de declarações concluídas"* ]]; then falhar "$arq: imprimiu sucesso após erro"
+    elif [[ "$saida" == *"sintaticamente válido"* || "$saida" == *"semanticamente válido"* ]]; then falhar "$arq: imprimiu sucesso após erro"
     else printf '[OK] %s rejeitado (%s, linha %s)\n' "$arq" "$tipo" "$linha"; fi
 }
 

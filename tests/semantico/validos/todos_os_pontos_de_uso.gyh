@@ -1,0 +1,9 @@
+[dec]
+V[integer]
+W[integer]
+[prog]
+read V
+W << V
+if V < W then print V
+while W > V then W << W - 1
+print W

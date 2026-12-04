@@ -10,8 +10,8 @@ Gabriel Oliveira de Jesus.
 | S03 | Elder | Expressões aritméticas, relacionais e booleanas, com precedência e parênteses | Implementada e integrada |
 | S04 | Gabriel | Atribuição, entrada, saída, if/else, while, blocos e lista de comandos | Implementada e integrada |
 | S05 | Gabriel | Testes léxicos e sintáticos e executor automatizado | Implementada; 66 testes passaram |
-| S06 | Elder | Integração da main, compilação, alvo make test e atualização da documentação | Em finalização |
-| S07 | Ambos | Revisão cruzada e preparação da apresentação | Pendente |
+| S06 | Elder | Integração da main, compilação, alvo make test e atualização da documentação | Implementada e integrada, incluindo o modo semântico |
+| S07 | Ambos | Revisão cruzada e preparação da apresentação | Revisão cruzada em andamento |
 
 As expressões foram implementadas em src/parser.cpp junto ao
 núcleo do parser. Os comandos estão em src/parser_comandos.cpp.

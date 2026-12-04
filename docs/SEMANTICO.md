@@ -10,7 +10,8 @@ As regras específicas descritas neste documento foram adotadas pela
 dupla Elder Nunes Gonçalves e Gabriel Oliveira de Jesus.
 
 Elas orientam a implementação e os testes da etapa semântica.
-A implementação dessas verificações está pendente.
+As verificações descritas aqui estão implementadas e são executadas
+pelo modo `--semantico`.
 
 ## Tipos
 
@@ -292,11 +293,11 @@ O sucesso retorna código 0 e a falha retorna código 1.
 
 ## Limites desta etapa
 
-A implementação planejada verifica declarações e tipos.
+A implementação verifica declarações e tipos.
 
 A avaliação dos valores das expressões, detecção de divisão por
 zero, verificação de inicialização e geração de código não fazem
-parte deste escopo inicial.
+parte do escopo implementado.
 
 Essas funcionalidades poderão ser acrescentadas caso sejam
 solicitadas pelo professor.
@@ -315,3 +316,20 @@ Os testes semânticos deverão incluir:
 - Diagnósticos com linhas e informações corretas.
 - Análises independentes com tabelas inicialmente vazias.
 - Execução dos 66 testes léxicos e sintáticos anteriores.
+
+## Estado da validação
+
+A suíte semântica (`tests/semantico/`) possui 39 programas: 15 válidos e
+24 inválidos, com a linha e o trecho da mensagem conferidos. Os testes
+unitários `tests/teste_semantico.cpp` (tabela de símbolos) e
+`tests/teste_semantico_tipos.cpp` (regras de tipos) também são executados
+por `make test`.
+
+### Limite da checagem de operadores
+
+O analisador sintático já impede operandos lógicos em contas aritméticas e
+operandos numéricos em `and`/`or`, por meio da categoria da expressão.
+Por isso, as falhas de `semanticoTipoAritmetico`, `semanticoTipoComparacao`
+e `semanticoTipoBooleano` não ocorrem em programas reais. Elas funcionam
+como proteção adicional e são verificadas pelos testes unitários. O erro de
+tipos alcançável por um programa é a atribuição incompatível.

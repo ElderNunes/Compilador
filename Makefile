@@ -13,6 +13,9 @@ DEPENDENCIES := $(OBJECTS:.o=.d)
 # Entrada padrão do alvo run.
 ARQUIVO ?= tests/sintatico/validos/minimo.gyh
 
+# Testes unitários da tabela de símbolos e das regras de tipos.
+UNIT_TESTS := $(BUILD_DIR)/teste_semantico $(BUILD_DIR)/teste_semantico_tipos
+
 .PHONY: all run test clean
 
 all: $(TARGET)
@@ -31,8 +34,16 @@ $(BUILD_DIR):
 run: $(TARGET)
 	./$(TARGET) "$(ARQUIVO)"
 
-# Executa a suíte léxica e sintática da gramática repaginada.
-test: $(TARGET)
+$(BUILD_DIR)/teste_%: tests/teste_%.cpp src/semantico.cpp | $(BUILD_DIR)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $^ -o $@
+
+# Executa os testes unitários e a suíte léxica, sintática e semântica.
+test: $(TARGET) $(UNIT_TESTS)
+	@for teste in $(UNIT_TESTS); do \
+		./$$teste >/dev/null 2>&1 \
+			&& printf '[OK] %s\n' "$$teste" \
+			|| { printf '[FALHOU] %s\n' "$$teste"; exit 1; }; \
+	done
 	bash tests/executar_testes.sh ./$(TARGET)
 
 clean:
