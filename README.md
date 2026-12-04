@@ -113,7 +113,6 @@ O alvo executa dois conjuntos de testes:
 
 O executor (`tests/executar_testes.sh`) verifica aceitação de entradas válidas, rejeição de entradas inválidas, códigos de saída, tipo do erro, número da linha e trecho do diagnóstico.
 
-Os arquivos em `tests/textes_lexico/` foram preservados como histórico da AP1.
 
 ### Limpar a compilação
 

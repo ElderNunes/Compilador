@@ -308,7 +308,7 @@ O executor verifica:
 - Um único diagnóstico por entrada inválida.
 - Ausência de mensagem de sucesso após erro.
 
-Os testes atuais estão em `tests/lexico/` e `tests/sintatico/`. Os arquivos em `tests/textes_lexico/` foram preservados como histórico da AP1.
+Os testes atuais estão em `tests/lexico/`, `tests/sintatico/` e `tests/semantico/`.
 
 ### Cobertura dos casos
 
