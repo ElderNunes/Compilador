@@ -78,6 +78,14 @@ if (modoSintatico || modoSemantico) {
         } else {
             printf("Programa sintaticamente válido.\n");
         }
+    } else {
+        // O parser para no primeiro erro, mas o restante do arquivo ainda é
+        // varrido para apontar os demais erros léxicos (o lexer os imprime).
+        Token resto;
+
+        do {
+            resto = proximoToken(&lex);
+        } while (resto.tipo != TOKEN_EOF);
     }
 } else {
         Token t;

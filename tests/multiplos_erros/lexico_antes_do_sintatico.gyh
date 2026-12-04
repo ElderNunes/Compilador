@@ -1,0 +1,6 @@
+[dec]
+A[integer]
+[prog]
+read A
+A << A _ 1
+if A < 1 print A

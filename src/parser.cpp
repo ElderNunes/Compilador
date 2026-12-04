@@ -26,15 +26,23 @@ bool parserAvancar(Parser *parser) {
 
 bool parserErro(Parser *parser, const char *esperado) {
     if (!parser->erro) {
-        fprintf(
-            stderr,
-            "Erro sintático na linha %d: esperado %s, "
-            "encontrado %s (\"%s\")\n",
-            parser->atual.linha,
-            esperado,
-            nomeTipoToken(parser->atual.tipo),
-            parser->atual.lexema
-        );
+        if (parser->atual.tipo == TOKEN_EOF) {
+            fprintf(
+                stderr,
+                "Erro sintático na linha %d: esperado %s antes do fim do arquivo\n",
+                parser->atual.linha,
+                esperado
+            );
+        } else {
+            fprintf(
+                stderr,
+                "Erro sintático na linha %d: esperado %s antes de %s (\"%s\")\n",
+                parser->atual.linha,
+                esperado,
+                nomeTipoToken(parser->atual.tipo),
+                parser->atual.lexema
+            );
+        }
     }
 
     parser->erro = true;
@@ -47,7 +55,7 @@ bool parserConsumir(Parser *parser, TipoToken esperado) {
     }
 
     if (parser->atual.tipo != esperado) {
-        return parserErro(parser, nomeTipoToken(esperado));
+        return parserErro(parser, descricaoTipoToken(esperado));
     }
 
     if (esperado == TOKEN_EOF) {
@@ -179,7 +187,7 @@ bool parserExpressaoAritmetica(Parser *parser, TipoSemantico *tipo) {
     }
 
     if (r.categoria != CategoriaExpressao::ARITMETICA) {
-        return parserErro(parser, "expressão aritmética");
+        return parserErro(parser, "expressão aritmética (sem comparação)");
     }
 
     if (tipo != nullptr) {
@@ -197,7 +205,7 @@ bool parserExpressaoRelacional(Parser *parser) {
     }
 
     if (r.categoria != CategoriaExpressao::RELACIONAL) {
-        return parserErro(parser, "expressão relacional");
+        return parserErro(parser, "condição (comparação)");
     }
 
     return true;
@@ -358,7 +366,7 @@ ResultadoExpressao parserProduto(Parser *parser) {
            parser->atual.tipo == OP_ARIT_DIV) {
 
         if (esquerda.categoria != CategoriaExpressao::ARITMETICA) {
-            parserErro(parser, "expressão aritmética antes de '*' ou '/'");
+            parserErro(parser, "expressão aritmética");
             return resultadoInvalido();
         }
 
@@ -375,7 +383,7 @@ ResultadoExpressao parserProduto(Parser *parser) {
         }
 
         if (direita.categoria != CategoriaExpressao::ARITMETICA) {
-            parserErro(parser, "expressão aritmética após '*' ou '/'");
+            parserErro(parser, "operando aritmético depois de '*' ou '/'");
             return resultadoInvalido();
         }
 
@@ -403,7 +411,7 @@ ResultadoExpressao parserSoma(Parser *parser) {
            parser->atual.tipo == OP_ARIT_SUB) {
 
         if (esquerda.categoria != CategoriaExpressao::ARITMETICA) {
-            parserErro(parser, "expressão aritmética antes de '+' ou '-'");
+            parserErro(parser, "expressão aritmética");
             return resultadoInvalido();
         }
 
@@ -420,7 +428,7 @@ ResultadoExpressao parserSoma(Parser *parser) {
         }
 
         if (direita.categoria != CategoriaExpressao::ARITMETICA) {
-            parserErro(parser, "expressão aritmética após '+' ou '-'");
+            parserErro(parser, "operando aritmético depois de '+' ou '-'");
             return resultadoInvalido();
         }
 
@@ -458,7 +466,7 @@ ResultadoExpressao parserComparacao(Parser *parser) {
     }
 
     if (esquerda.categoria != CategoriaExpressao::ARITMETICA) {
-        parserErro(parser, "expressão aritmética antes da comparação");
+        parserErro(parser, "expressão aritmética");
         return resultadoInvalido();
     }
 
@@ -475,7 +483,7 @@ ResultadoExpressao parserComparacao(Parser *parser) {
     }
 
     if (direita.categoria != CategoriaExpressao::ARITMETICA) {
-        parserErro(parser, "expressão aritmética após a comparação");
+        parserErro(parser, "operando aritmético depois da comparação");
         return resultadoInvalido();
     }
 
@@ -500,7 +508,7 @@ ResultadoExpressao parserExpressaoGeral(Parser *parser) {
            parser->atual.tipo == OP_BOOL_OU) {
 
         if (esquerda.categoria != CategoriaExpressao::RELACIONAL) {
-            parserErro(parser, "condição antes de 'and' ou 'or'");
+            parserErro(parser, "condição (comparação)");
             return resultadoInvalido();
         }
 
@@ -517,7 +525,7 @@ ResultadoExpressao parserExpressaoGeral(Parser *parser) {
         }
 
         if (direita.categoria != CategoriaExpressao::RELACIONAL) {
-            parserErro(parser, "condição após 'and' ou 'or'");
+            parserErro(parser, "condição (comparação) depois de 'and' ou 'or'");
             return resultadoInvalido();
         }
 

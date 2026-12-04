@@ -18,7 +18,7 @@ Os exemplos da linguagem antiga presentes na especificação foram adaptados à 
 - Listas de declarações, listas de comandos e blocos exigem pelo menos um elemento.
 - Sinais unários, `print` de expressão e separador `;` não fazem parte da gramática.
 - Comentários iniciados por `#` e o reconhecimento de cadeias foram mantidos do lexer anterior.
-- A análise termina no primeiro erro.
+- O parser termina no primeiro erro sintático ou semântico. Em seguida, o restante do arquivo é varrido para apontar os demais erros léxicos.
 - Verificação de declaração prévia e compatibilidade entre tipos não fazem parte desta etapa.
 - O analisador verifica a estrutura dos programas, sem executar os comandos nem calcular resultados.
 
@@ -221,7 +221,15 @@ O fechamento da lista é conferido por quem a chamou. O bloco exige `end`, enqua
 O formato dos erros sintáticos é:
 
 ```text
-Erro sintático na linha N: esperado <descrição>, encontrado <tipo> ("lexema")
+Erro sintático na linha N: esperado <descrição> antes de <Tipo> ("lexema")
+```
+
+A descrição nomeia o elemento esperado, como `delimitador '['`, `palavra-chave 'then'` ou `variável`. O tipo é o nome da categoria do token encontrado, como `PCInt` ou `OpAritSoma`. Quando o arquivo termina antes do elemento esperado, a mensagem diz `antes do fim do arquivo`.
+
+Exemplo:
+
+```text
+Erro sintático na linha 2: esperado delimitador '[' antes de PCInt ("integer")
 ```
 
 O formato dos erros léxicos é:
@@ -230,7 +238,13 @@ O formato dos erros léxicos é:
 Erro Léxico na linha N: Desconhecido "lexema"
 ```
 
+### Vários erros em uma execução
+
 O lexer apresenta o erro léxico e retorna `TOKEN_ERRO`. O parser propaga essa falha, evitando um segundo diagnóstico sintático para o mesmo erro.
+
+O parser não tenta recuperar-se de um erro sintático, pois continuar a partir de uma entrada incompleta geraria diagnósticos em cascata. Depois da falha, o programa varre o restante do arquivo e apresenta os erros léxicos que ainda existirem. Assim, um arquivo com um erro sintático e dois léxicos produz três mensagens, em ordem de linha. A suíte `tests/multiplos_erros/` confere a saída completa desses casos.
+
+Um erro sintático posterior a um erro léxico não é apontado, porque o token inválido interrompe o reconhecimento.
 
 O número apresentado corresponde à linha do token encontrado. Quando falta um elemento antes do fim do arquivo, o diagnóstico utiliza a posição de EOF.
 

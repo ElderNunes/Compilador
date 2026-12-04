@@ -117,7 +117,7 @@ bool parserEntrada(Parser *parser) {
     }
 
     if (parser->atual.tipo != VAR) {
-        return parserErro(parser, nomeTipoToken(VAR));
+        return parserErro(parser, descricaoTipoToken(VAR));
     }
 
     if (parser->semantico != nullptr) {

@@ -264,7 +264,7 @@ durante o reconhecimento.
 
 ## Diagnósticos
 
-A análise semântica termina no primeiro erro.
+A análise semântica termina no primeiro erro. Em seguida, o restante do arquivo é varrido para apontar os demais erros léxicos.
 
 Formato adotado:
 

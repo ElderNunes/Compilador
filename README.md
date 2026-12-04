@@ -14,7 +14,7 @@ Etapa atual: **análises léxica, sintática e semântica implementadas e testad
 - Expressões organizadas por níveis de precedência, com suporte a parênteses aritméticos e relacionais.
 - Análise semântica com tabela de símbolos, verificação de declarações e checagem de tipos (modo `--semantico`).
 - Diagnósticos de erros léxicos, sintáticos e semânticos com número da linha.
-- Suíte automatizada com 105 testes (9 léxicos, 57 sintáticos e 39 semânticos) e 2 testes unitários, executada com zero falhas.
+- Suíte automatizada com 111 testes (9 léxicos, 57 sintáticos, 39 semânticos e 6 de múltiplos erros) e 2 testes unitários, executada com zero falhas.
 - Revisão cruzada e preparação da apresentação em andamento.
 
 ## Documentação
@@ -77,6 +77,14 @@ Programa sintaticamente válido.
 
 Ao encontrar um erro léxico ou sintático, apresenta o diagnóstico em `stderr` e termina com código 1. O sucesso retorna código 0.
 
+O parser para no primeiro erro sintático, e o restante do arquivo é varrido para apontar os demais erros léxicos. Exemplo com um erro sintático e dois léxicos:
+
+```text
+Erro sintático na linha 2: esperado delimitador '[' antes de PCInt ("integer")
+Erro Léxico na linha 9: Desconhecido "="
+Erro Léxico na linha 12: Desconhecido "="
+```
+
 ### Análise semântica
 
 Além da sintaxe, verifica declarações e tipos:
@@ -106,10 +114,11 @@ make test
 O alvo executa dois conjuntos de testes:
 
 - **Unitários** (`tests/teste_semantico.cpp` e `tests/teste_semantico_tipos.cpp`): tabela de símbolos e regras de tipos.
-- **Suíte por programas**, com 105 testes:
+- **Suíte por programas**, com 111 testes:
   - 9 léxicos em `tests/lexico/`.
   - 57 sintáticos em `tests/sintatico/`.
   - 39 semânticos em `tests/semantico/`.
+  - 6 de múltiplos erros em `tests/multiplos_erros/`, que conferem a saída completa.
 
 O executor (`tests/executar_testes.sh`) verifica aceitação de entradas válidas, rejeição de entradas inválidas, códigos de saída, tipo do erro, número da linha e trecho do diagnóstico.
 
@@ -225,7 +234,7 @@ Regras principais:
 - `+`, `-` e `*` resultam em real quando algum operando é real; `/` sempre resulta em real.
 - `integer` só recebe inteiro; `float` recebe inteiro ou real. Não há conversão implícita de real para inteiro.
 - Parênteses preservam o tipo da expressão interna.
-- A análise termina no primeiro erro.
+- O parser termina no primeiro erro sintático ou semântico; os demais erros léxicos do arquivo ainda são apontados.
 
 ### Como funciona
 

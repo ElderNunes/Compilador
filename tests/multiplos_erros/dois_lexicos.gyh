@@ -1,0 +1,7 @@
+[dec]
+A[integer]
+[prog]
+read A
+A << A _ 1
+A << A & 2
+print A

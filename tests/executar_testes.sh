@@ -66,9 +66,29 @@ executar_grupo() {
     done
 }
 
+# executar_multiplos <diretorio>: compara a saída de erro completa (vários
+# erros por execução) com o arquivo .erros. Nomes 'semantico_*' usam --semantico.
+executar_multiplos() {
+    local arq esperado modo saida codigo
+    for arq in "$1"/*.gyh; do
+        esperado=${arq%.gyh}.erros
+        modo=--sintatico
+        [[ "$(basename "$arq")" == semantico_* ]] && modo=--semantico
+        saida=$("$BIN" "$arq" "$modo" 2>&1 >/dev/null); codigo=$?
+        total=$((total + 1))
+        if [ ! -f "$esperado" ]; then falhar "$arq sem arquivo .erros"
+        elif [ $codigo -ne 1 ]; then falhar "$arq deveria retornar 1 (retornou $codigo)"
+        elif [ "$saida" != "$(cat "$esperado")" ]; then
+            falhar "$arq: saída diferente da esperada"
+            diff <(printf '%s\n' "$saida") "$esperado" | sed 's/^/    /'
+        else printf '[OK] %s rejeitado (%s erros)\n' "$arq" "$(wc -l < "$esperado")"; fi
+    done
+}
+
 executar_grupo tests/lexico "Erro Léxico"
 executar_grupo tests/sintatico "Erro sintático" --sintatico
 executar_grupo tests/semantico "Erro semântico" --semantico
+executar_multiplos tests/multiplos_erros
 rm -f /tmp/erro_$$
 
 printf '\n%d testes, %d falha(s)\n' "$total" "$falhas"

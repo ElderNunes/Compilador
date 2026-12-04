@@ -35,4 +35,7 @@ struct Token {
 
 const char *nomeTipoToken(TipoToken tipo);
 
+// Descrição legível usada nas mensagens de erro (ex.: "delimitador '['").
+const char *descricaoTipoToken(TipoToken tipo);
+
 #endif

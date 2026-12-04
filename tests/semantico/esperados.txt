@@ -21,4 +21,4 @@ nao_declarada_print.gyh|5|variável 'J' não declarada
 nao_declarada_read.gyh|5|variável 'J' não declarada
 nao_declarada_while.gyh|5|variável 'K' não declarada
 nome_parecido_nao_declarada.gyh|4|variável 'X' não declarada
-sintaxe_em_modo_semantico.gyh|4|S:esperado número, variável ou '('
+sintaxe_em_modo_semantico.gyh|4|S:esperado número, variável ou '(' antes do fim do arquivo

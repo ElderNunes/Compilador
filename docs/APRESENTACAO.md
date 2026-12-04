@@ -7,9 +7,9 @@ make clean && make
 make test
 ```
 
-`make test` roda os 2 testes unitários e a suíte de 105 programas. O resultado esperado é `105 testes, 0 falha(s)`.
+`make test` roda os 2 testes unitários e a suíte de 111 programas. O resultado esperado é `111 testes, 0 falha(s)`.
 
-## Demonstração (4 casos)
+## Demonstração (5 casos)
 
 Todos usam o modo `--semantico`, que executa as três análises em sequência.
 
@@ -17,14 +17,16 @@ Todos usam o modo `--semantico`, que executa as três análises em sequência.
 |---|---|---|---|
 | 1 | Programa válido | `tests/semantico/validos/fatorial_tipado.gyh` | `Programa semanticamente válido.` (código 0) |
 | 2 | Erro léxico | `tests/sintatico/invalidos/erro_lexico.gyh` | `Erro Léxico na linha 4: Desconhecido "_"` |
-| 3 | Erro sintático | `tests/sintatico/invalidos/if_sem_then.gyh` | `Erro sintático na linha 4: esperado PCEntao, ...` |
+| 3 | Erro sintático | `tests/sintatico/invalidos/if_sem_then.gyh` | `Erro sintático na linha 4: esperado palavra-chave 'then' antes de PCImprimir ("print")` |
 | 4 | Erro semântico | `tests/semantico/invalidos/int_recebe_divisao.gyh` | `Erro semântico na linha 5: não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro` |
+| 5 | Três erros de uma vez (exemplo do slide) | `tests/multiplos_erros/slide_fatorial.gyh` | 1 erro sintático (linha 2) e 2 léxicos (linhas 9 e 12) |
 
 ```bash
 ./lexer tests/semantico/validos/fatorial_tipado.gyh --semantico
 ./lexer tests/sintatico/invalidos/erro_lexico.gyh --semantico
 ./lexer tests/sintatico/invalidos/if_sem_then.gyh --semantico
 ./lexer tests/semantico/invalidos/int_recebe_divisao.gyh --semantico
+./lexer tests/multiplos_erros/slide_fatorial.gyh --sintatico
 ```
 
 Para mostrar os tokens do modo léxico: `./lexer examples/sintatico/fatorial.gyh`.
