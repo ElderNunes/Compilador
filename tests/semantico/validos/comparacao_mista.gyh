@@ -1,0 +1,8 @@
+[dec]
+I[integer]
+R[float]
+[prog]
+if I < R then print I
+if R >= 2 then print R
+if 1 == 1.5 then print I
+if I <> I then print I

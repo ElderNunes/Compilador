@@ -1,0 +1,4 @@
+[dec]
+I[integer]
+[prog]
+I << 1 +

@@ -1,0 +1,5 @@
+[dec]
+I[integer]
+R[float]
+[prog]
+if I > 0 and R < 1.5 or I == 3 then print I

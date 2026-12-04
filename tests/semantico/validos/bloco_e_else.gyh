@@ -1,0 +1,8 @@
+[dec]
+I[integer]
+R[float]
+[prog]
+if I > R then start
+  R << I
+  print R
+end else print "menor"

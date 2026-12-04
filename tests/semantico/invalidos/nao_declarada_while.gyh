@@ -1,0 +1,5 @@
+[dec]
+I[integer]
+R[float]
+[prog]
+while I < K then print I

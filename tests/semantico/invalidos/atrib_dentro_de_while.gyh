@@ -1,0 +1,5 @@
+[dec]
+I[integer]
+R[float]
+[prog]
+while I < 1 then I << 2 / 1

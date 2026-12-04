@@ -1,0 +1,20 @@
+atrib_dentro_de_bloco.gyh|7|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+atrib_dentro_de_if.gyh|5|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+atrib_dentro_de_while.gyh|5|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+duplicada_mesmo_tipo.gyh|3|variável 'X' já declarada na linha 2
+duplicada_outro_tipo.gyh|4|variável 'X' já declarada na linha 2
+erro_apos_comando_ok.gyh|6|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+int_recebe_divisao.gyh|5|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+int_recebe_divisao_exata.gyh|5|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+int_recebe_mistura.gyh|5|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+int_recebe_parenteses.gyh|5|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+int_recebe_real.gyh|5|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+int_recebe_variavel_real.gyh|5|não é possível atribuir expressão do tipo real à variável 'I' do tipo inteiro
+linha_da_atribuicao_multilinha.gyh|4|variável 'I' do tipo inteiro
+nao_declarada_condicao.gyh|5|variável 'J' não declarada
+nao_declarada_destino.gyh|5|variável 'J' não declarada
+nao_declarada_expressao.gyh|5|variável 'J' não declarada
+nao_declarada_print.gyh|5|variável 'J' não declarada
+nao_declarada_read.gyh|5|variável 'J' não declarada
+nao_declarada_while.gyh|5|variável 'K' não declarada
+sintaxe_em_modo_semantico.gyh|4|S:esperado número, variável ou '('
