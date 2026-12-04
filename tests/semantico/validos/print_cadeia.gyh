@@ -1,0 +1,6 @@
+[dec]
+I[integer]
+R[float]
+[prog]
+print "texto"
+print I

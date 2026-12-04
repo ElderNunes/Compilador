@@ -171,28 +171,32 @@ bool parserPrograma(Parser *parser) {
     return parserConsumir(parser, TOKEN_EOF);
 }
 
-bool parserExpressaoAritmetica(Parser *parser) {
-    CategoriaExpressao categoria = parserExpressaoGeral(parser);
+bool parserExpressaoAritmetica(Parser *parser, TipoSemantico *tipo) {
+    ResultadoExpressao r = parserExpressaoGeral(parser);
 
-    if (categoria == CategoriaExpressao::INVALIDA) {
+    if (r.categoria == CategoriaExpressao::INVALIDA) {
         return false;
     }
 
-    if (categoria != CategoriaExpressao::ARITMETICA) {
+    if (r.categoria != CategoriaExpressao::ARITMETICA) {
         return parserErro(parser, "expressão aritmética");
+    }
+
+    if (tipo != nullptr) {
+        *tipo = r.tipo;
     }
 
     return true;
 }
 
 bool parserExpressaoRelacional(Parser *parser) {
-    CategoriaExpressao categoria = parserExpressaoGeral(parser);
+    ResultadoExpressao r = parserExpressaoGeral(parser);
 
-    if (categoria == CategoriaExpressao::INVALIDA) {
+    if (r.categoria == CategoriaExpressao::INVALIDA) {
         return false;
     }
 
-    if (categoria != CategoriaExpressao::RELACIONAL) {
+    if (r.categoria != CategoriaExpressao::RELACIONAL) {
         return parserErro(parser, "expressão relacional");
     }
 
@@ -236,22 +240,39 @@ bool parserOperadorBooleano(Parser *parser) {
     }
 }
 
-CategoriaExpressao parserPrimario(Parser *parser) {
+// Resultado de falha: o erro já foi registrado.
+static ResultadoExpressao resultadoInvalido() {
+    return {CategoriaExpressao::INVALIDA, TipoSemantico::INVALIDO};
+}
+
+// Os tipos só são calculados quando o modo semântico está ativo.
+static bool semanticaAtiva(const Parser *parser) {
+    return parser->semantico != nullptr;
+}
+
+ResultadoExpressao parserPrimario(Parser *parser) {
     if (parser->erro) {
-        return CategoriaExpressao::INVALIDA;
+        return resultadoInvalido();
     }
 
     switch (parser->atual.tipo) {
         case NUM_INT:
-        case NUM_REAL:
+        case NUM_REAL: {
+            TipoSemantico tipo = parser->atual.tipo == NUM_INT
+                ? TipoSemantico::INTEIRO
+                : TipoSemantico::REAL;
+
             if (!parserAvancar(parser)) {
-                return CategoriaExpressao::INVALIDA;
+                return resultadoInvalido();
             }
 
-            return CategoriaExpressao::ARITMETICA;
+            return {CategoriaExpressao::ARITMETICA, tipo};
+        }
 
         case VAR: {
-            if (parser->semantico != nullptr) {
+            TipoSemantico tipo = TipoSemantico::INVALIDO;
+
+            if (semanticaAtiva(parser)) {
                 const Simbolo *simbolo = semanticoExigirDeclarada(
                     parser->semantico,
                     parser->atual.lexema,
@@ -260,117 +281,167 @@ CategoriaExpressao parserPrimario(Parser *parser) {
 
                 if (simbolo == nullptr) {
                     parser->erro = true;
-                    return CategoriaExpressao::INVALIDA;
+                    return resultadoInvalido();
                 }
+
+                tipo = simbolo->tipo;
             }
 
             if (!parserAvancar(parser)) {
-                return CategoriaExpressao::INVALIDA;
+                return resultadoInvalido();
             }
 
-            return CategoriaExpressao::ARITMETICA;
+            return {CategoriaExpressao::ARITMETICA, tipo};
         }
 
         case ABRE_PAR: {
             if (!parserConsumir(parser, ABRE_PAR)) {
-                return CategoriaExpressao::INVALIDA;
+                return resultadoInvalido();
             }
 
-            CategoriaExpressao categoria =
-                parserExpressaoGeral(parser);
+            // Os parênteses preservam categoria e tipo da expressão interna.
+            ResultadoExpressao interna = parserExpressaoGeral(parser);
 
-            if (categoria == CategoriaExpressao::INVALIDA) {
-                return CategoriaExpressao::INVALIDA;
+            if (interna.categoria == CategoriaExpressao::INVALIDA) {
+                return resultadoInvalido();
             }
 
             if (!parserConsumir(parser, FECHA_PAR)) {
-                return CategoriaExpressao::INVALIDA;
+                return resultadoInvalido();
             }
 
-            return categoria;
+            return interna;
         }
 
         default:
             parserErro(parser, "número, variável ou '('");
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
     }
 }
 
-CategoriaExpressao parserProduto(Parser *parser) {
-    CategoriaExpressao esquerda = parserPrimario(parser);
+// Aplica a regra semântica de uma operação já aceita pela sintaxe. Em caso de
+// falha, o erro semântico já foi impresso.
+static bool combinarTipos(
+    Parser *parser,
+    TipoSemantico (*regra)(
+        Semantico *, const char *, TipoSemantico, TipoSemantico, int),
+    const Token &operador,
+    TipoSemantico esquerda,
+    TipoSemantico direita,
+    TipoSemantico *resultado
+) {
+    if (!semanticaAtiva(parser)) {
+        *resultado = TipoSemantico::INVALIDO;
+        return true;
+    }
 
-    if (esquerda == CategoriaExpressao::INVALIDA) {
-        return CategoriaExpressao::INVALIDA;
+    *resultado = regra(
+        parser->semantico, operador.lexema, esquerda, direita, operador.linha
+    );
+
+    if (*resultado == TipoSemantico::INVALIDO) {
+        parser->erro = true;
+        return false;
+    }
+
+    return true;
+}
+
+ResultadoExpressao parserProduto(Parser *parser) {
+    ResultadoExpressao esquerda = parserPrimario(parser);
+
+    if (esquerda.categoria == CategoriaExpressao::INVALIDA) {
+        return resultadoInvalido();
     }
 
     while (parser->atual.tipo == OP_ARIT_MULT ||
            parser->atual.tipo == OP_ARIT_DIV) {
 
-        if (esquerda != CategoriaExpressao::ARITMETICA) {
+        if (esquerda.categoria != CategoriaExpressao::ARITMETICA) {
             parserErro(parser, "expressão aritmética antes de '*' ou '/'");
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
         }
+
+        Token operador = parser->atual;
 
         if (!parserAvancar(parser)) {
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
         }
 
-        CategoriaExpressao direita = parserPrimario(parser);
+        ResultadoExpressao direita = parserPrimario(parser);
 
-        if (direita == CategoriaExpressao::INVALIDA) {
-            return CategoriaExpressao::INVALIDA;
+        if (direita.categoria == CategoriaExpressao::INVALIDA) {
+            return resultadoInvalido();
         }
 
-        if (direita != CategoriaExpressao::ARITMETICA) {
+        if (direita.categoria != CategoriaExpressao::ARITMETICA) {
             parserErro(parser, "expressão aritmética após '*' ou '/'");
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
         }
 
-        esquerda = CategoriaExpressao::ARITMETICA;
+        TipoSemantico tipo;
+
+        if (!combinarTipos(parser, semanticoTipoAritmetico, operador,
+                           esquerda.tipo, direita.tipo, &tipo)) {
+            return resultadoInvalido();
+        }
+
+        esquerda = {CategoriaExpressao::ARITMETICA, tipo};
     }
 
     return esquerda;
 }
 
-CategoriaExpressao parserSoma(Parser *parser) {
-    CategoriaExpressao esquerda = parserProduto(parser);
+ResultadoExpressao parserSoma(Parser *parser) {
+    ResultadoExpressao esquerda = parserProduto(parser);
 
-    if (esquerda == CategoriaExpressao::INVALIDA) {
-        return CategoriaExpressao::INVALIDA;
+    if (esquerda.categoria == CategoriaExpressao::INVALIDA) {
+        return resultadoInvalido();
     }
 
     while (parser->atual.tipo == OP_ARIT_SOMA ||
            parser->atual.tipo == OP_ARIT_SUB) {
 
-        if (esquerda != CategoriaExpressao::ARITMETICA) {
+        if (esquerda.categoria != CategoriaExpressao::ARITMETICA) {
             parserErro(parser, "expressão aritmética antes de '+' ou '-'");
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
         }
+
+        Token operador = parser->atual;
 
         if (!parserAvancar(parser)) {
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
         }
 
-        CategoriaExpressao direita = parserProduto(parser);
+        ResultadoExpressao direita = parserProduto(parser);
 
-        if (direita == CategoriaExpressao::INVALIDA) {
-            return CategoriaExpressao::INVALIDA;
+        if (direita.categoria == CategoriaExpressao::INVALIDA) {
+            return resultadoInvalido();
         }
 
-        if (direita != CategoriaExpressao::ARITMETICA) {
+        if (direita.categoria != CategoriaExpressao::ARITMETICA) {
             parserErro(parser, "expressão aritmética após '+' ou '-'");
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
         }
+
+        TipoSemantico tipo;
+
+        if (!combinarTipos(parser, semanticoTipoAritmetico, operador,
+                           esquerda.tipo, direita.tipo, &tipo)) {
+            return resultadoInvalido();
+        }
+
+        esquerda = {CategoriaExpressao::ARITMETICA, tipo};
     }
 
     return esquerda;
 }
 
-CategoriaExpressao parserComparacao(Parser *parser) {
-    CategoriaExpressao esquerda = parserSoma(parser);
+ResultadoExpressao parserComparacao(Parser *parser) {
+    ResultadoExpressao esquerda = parserSoma(parser);
 
-    if (esquerda == CategoriaExpressao::INVALIDA) {
-        return CategoriaExpressao::INVALIDA;
+    if (esquerda.categoria == CategoriaExpressao::INVALIDA) {
+        return resultadoInvalido();
     }
 
     switch (parser->atual.tipo) {
@@ -386,60 +457,78 @@ CategoriaExpressao parserComparacao(Parser *parser) {
             return esquerda;
     }
 
-    if (esquerda != CategoriaExpressao::ARITMETICA) {
+    if (esquerda.categoria != CategoriaExpressao::ARITMETICA) {
         parserErro(parser, "expressão aritmética antes da comparação");
-        return CategoriaExpressao::INVALIDA;
+        return resultadoInvalido();
     }
+
+    Token operador = parser->atual;
 
     if (!parserOperadorRelacional(parser)) {
-        return CategoriaExpressao::INVALIDA;
+        return resultadoInvalido();
     }
 
-    CategoriaExpressao direita = parserSoma(parser);
+    ResultadoExpressao direita = parserSoma(parser);
 
-    if (direita == CategoriaExpressao::INVALIDA) {
-        return CategoriaExpressao::INVALIDA;
+    if (direita.categoria == CategoriaExpressao::INVALIDA) {
+        return resultadoInvalido();
     }
 
-    if (direita != CategoriaExpressao::ARITMETICA) {
+    if (direita.categoria != CategoriaExpressao::ARITMETICA) {
         parserErro(parser, "expressão aritmética após a comparação");
-        return CategoriaExpressao::INVALIDA;
+        return resultadoInvalido();
     }
 
-    return CategoriaExpressao::RELACIONAL;
+    TipoSemantico tipo;
+
+    if (!combinarTipos(parser, semanticoTipoComparacao, operador,
+                       esquerda.tipo, direita.tipo, &tipo)) {
+        return resultadoInvalido();
+    }
+
+    return {CategoriaExpressao::RELACIONAL, tipo};
 }
 
-CategoriaExpressao parserExpressaoGeral(Parser *parser) {
-    CategoriaExpressao esquerda = parserComparacao(parser);
+ResultadoExpressao parserExpressaoGeral(Parser *parser) {
+    ResultadoExpressao esquerda = parserComparacao(parser);
 
-    if (esquerda == CategoriaExpressao::INVALIDA) {
-        return CategoriaExpressao::INVALIDA;
+    if (esquerda.categoria == CategoriaExpressao::INVALIDA) {
+        return resultadoInvalido();
     }
 
     while (parser->atual.tipo == OP_BOOL_E ||
            parser->atual.tipo == OP_BOOL_OU) {
 
-        if (esquerda != CategoriaExpressao::RELACIONAL) {
+        if (esquerda.categoria != CategoriaExpressao::RELACIONAL) {
             parserErro(parser, "condição antes de 'and' ou 'or'");
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
         }
+
+        Token operador = parser->atual;
 
         if (!parserOperadorBooleano(parser)) {
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
         }
 
-        CategoriaExpressao direita = parserComparacao(parser);
+        ResultadoExpressao direita = parserComparacao(parser);
 
-        if (direita == CategoriaExpressao::INVALIDA) {
-            return CategoriaExpressao::INVALIDA;
+        if (direita.categoria == CategoriaExpressao::INVALIDA) {
+            return resultadoInvalido();
         }
 
-        if (direita != CategoriaExpressao::RELACIONAL) {
+        if (direita.categoria != CategoriaExpressao::RELACIONAL) {
             parserErro(parser, "condição após 'and' ou 'or'");
-            return CategoriaExpressao::INVALIDA;
+            return resultadoInvalido();
         }
 
-        esquerda = CategoriaExpressao::RELACIONAL;
+        TipoSemantico tipo;
+
+        if (!combinarTipos(parser, semanticoTipoBooleano, operador,
+                           esquerda.tipo, direita.tipo, &tipo)) {
+            return resultadoInvalido();
+        }
+
+        esquerda = {CategoriaExpressao::RELACIONAL, tipo};
     }
 
     return esquerda;

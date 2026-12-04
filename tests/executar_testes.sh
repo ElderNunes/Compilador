@@ -42,7 +42,7 @@ executar_invalido() {
     elif [ "$(printf '%s\n' "$erro" | wc -l)" -ne 1 ]; then falhar "$arq: esperado exatamente 1 linha de erro, veio: $erro"
     elif [[ "$erro" != "$tipo na linha $linha:"* ]]; then falhar "$arq: esperado '$tipo na linha $linha:', veio: $erro"
     elif [[ "$erro" != *"$trecho"* ]]; then falhar "$arq: esperado trecho '$trecho', veio: $erro"
-    elif [[ "$saida" == *"sintaticamente válido"* ]]; then falhar "$arq: imprimiu sucesso após erro"
+    elif [[ "$saida" == *"sintaticamente válido"* || "$saida" == *"Verificações de declarações concluídas"* ]]; then falhar "$arq: imprimiu sucesso após erro"
     else printf '[OK] %s rejeitado (%s, linha %s)\n' "$arq" "$tipo" "$linha"; fi
 }
 
@@ -58,12 +58,15 @@ executar_grupo() {
         local t=$tipo
         # no modo sintático, entradas marcadas com 'L:' esperam erro léxico
         if [[ "$trecho" == L:* ]]; then t="Erro Léxico"; trecho=${trecho#L:}; fi
+        # 'S:' marca erro sintático esperado dentro de uma suíte de outro modo
+        if [[ "$trecho" == S:* ]]; then t="Erro sintático"; trecho=${trecho#S:}; fi
         executar_invalido "$arq" "$t" "$linha" "$trecho" "$@"
     done
 }
 
 executar_grupo tests/lexico "Erro Léxico"
 executar_grupo tests/sintatico "Erro sintático" --sintatico
+executar_grupo tests/semantico "Erro semântico" --semantico
 rm -f /tmp/erro_$$
 
 printf '\n%d testes, %d falha(s)\n' "$total" "$falhas"

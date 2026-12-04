@@ -1,0 +1,6 @@
+[dec]
+I[integer]
+R[float]
+[prog]
+R << 1
+I << R * 2

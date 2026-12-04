@@ -1,0 +1,7 @@
+[dec]
+I[integer]
+R[float]
+[prog]
+R << 5 / 2
+R << 4 / 2
+R << I / I

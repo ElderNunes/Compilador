@@ -1,0 +1,6 @@
+[dec]
+I[integer]
+[prog]
+I <<
+  1 +
+  2.5

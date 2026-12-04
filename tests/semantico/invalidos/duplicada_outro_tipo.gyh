@@ -1,0 +1,6 @@
+[dec]
+X[integer]
+Y[float]
+X[float]
+[prog]
+read X
