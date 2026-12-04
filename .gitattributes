@@ -1,2 +1,3 @@
-# Material de ensaio da dupla: fica no repositório, mas fora do pacote de entrega.
+# Arquivos mantidos no repositorio, mas fora do pacote gerado com git archive.
 docs/APRESENTACAO.md export-ignore
+.gitattributes export-ignore
