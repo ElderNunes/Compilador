@@ -1,0 +1,7 @@
+[dec]
+A[integer]
+B[float]
+[prog]
+A << 1
+B << 2.5
+print C

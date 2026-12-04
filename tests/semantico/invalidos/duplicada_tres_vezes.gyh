@@ -1,0 +1,6 @@
+[dec]
+X[integer]
+X[integer]
+X[integer]
+[prog]
+read X

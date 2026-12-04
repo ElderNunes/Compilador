@@ -4,7 +4,7 @@ Disciplina: **Compiladores — UTFPR Apucarana**
 
 Dupla: **Elder Nunes Gonçalves e Gabriel Oliveira de Jesus**
 
-Etapa atual: **analisador sintático implementado e testado — planejamento da análise semântica**
+Etapa atual: **análises léxica, sintática e semântica implementadas e testadas — revisão cruzada e apresentação**
 
 ## Estado atual do projeto
 
@@ -12,9 +12,9 @@ Etapa atual: **analisador sintático implementado e testado — planejamento da 
 - Linguagem baseada na gramática GYH repaginada.
 - Parser descendente recursivo com reconhecimento de declarações, expressões, atribuições, entrada, saída, condições, repetições e blocos.
 - Expressões organizadas por níveis de precedência, com suporte a parênteses aritméticos e relacionais.
-- Diagnósticos de erros léxicos e sintáticos com número da linha.
-- Suíte automatizada com 66 testes, executada com zero falhas.
-- Análise semântica em planejamento.
+- Análise semântica com tabela de símbolos, verificação de declarações e checagem de tipos (modo `--semantico`).
+- Diagnósticos de erros léxicos, sintáticos e semânticos com número da linha.
+- Suíte automatizada com 105 testes (9 léxicos, 57 sintáticos e 39 semânticos) e 2 testes unitários, executada com zero falhas.
 - Revisão cruzada e preparação da apresentação em andamento.
 
 ## Documentação
@@ -24,6 +24,7 @@ Etapa atual: **analisador sintático implementado e testado — planejamento da 
 - [Documentação histórica da AP1](docs/LEXICO-AP1.md)
 - [Exemplo de fatorial na sintaxe repaginada](examples/sintatico/fatorial.gyh)
 - [Regras e decisões da análise semântica](docs/SEMANTICO.md)
+- [Roteiro de demonstração e revisão cruzada](docs/APRESENTACAO.md)
 
 ## Compilar e executar
 
@@ -39,7 +40,7 @@ Requisitos:
 make
 ```
 
-O executável gerado chama-se `lexer` e oferece os modos léxico e sintático.
+O executável gerado chama-se `lexer` e oferece os modos léxico, sintático e semântico.
 
 ### Análise léxica
 
@@ -77,20 +78,41 @@ Programa sintaticamente válido.
 
 Ao encontrar um erro léxico ou sintático, apresenta o diagnóstico em `stderr` e termina com código 1. O sucesso retorna código 0.
 
+### Análise semântica
+
+Além da sintaxe, verifica declarações e tipos:
+
+```bash
+./lexer tests/semantico/validos/divisao_em_real.gyh --semantico
+```
+
+Quando o programa é válido, apresenta:
+
+```text
+Programa semanticamente válido.
+```
+
+Os erros semânticos aparecem em `stderr`, com o formato `Erro semântico na linha N: descrição`, e o código de saída é 1. Exemplo:
+
+```text
+Erro semântico na linha 5: não é possível atribuir expressão do tipo real à variável 'X' do tipo inteiro
+```
+
 ### Testes automatizados
 
 ```bash
 make test
 ```
 
-A suíte atual possui 66 testes:
+O alvo executa dois conjuntos de testes:
 
-- 9 testes léxicos.
-- 57 testes sintáticos.
+- **Unitários** (`tests/teste_semantico.cpp` e `tests/teste_semantico_tipos.cpp`): tabela de símbolos e regras de tipos.
+- **Suíte por programas**, com 105 testes:
+  - 9 léxicos em `tests/lexico/`.
+  - 57 sintáticos em `tests/sintatico/`.
+  - 39 semânticos em `tests/semantico/`.
 
-O executor verifica aceitação de entradas válidas, rejeição de entradas inválidas, códigos de saída e diagnósticos.
-
-Os testes atuais estão em `tests/lexico/` e `tests/sintatico/`.
+O executor (`tests/executar_testes.sh`) verifica aceitação de entradas válidas, rejeição de entradas inválidas, códigos de saída, tipo do erro, número da linha e trecho do diagnóstico.
 
 Os arquivos em `tests/textes_lexico/` foram preservados como histórico da AP1.
 
@@ -138,15 +160,17 @@ print X
 | `include/parser.h` | Estado e interface compartilhada do parser |
 | `src/parser.cpp` | Controle dos tokens, diagnósticos, declarações, estrutura do programa e expressões |
 | `src/parser_comandos.cpp` | Atribuição, entrada, saída, condições, repetições, blocos e lista de comandos |
+| `include/semantico.h` | Tipos semânticos, tabela de símbolos e interface das regras |
+| `src/semantico.cpp` | Tabela de símbolos, diagnósticos e regras de tipos |
 | `src/main.cpp` | Argumentos, abertura do arquivo e seleção do modo de análise |
 | `Makefile` | Compilação, execução, testes e limpeza |
-| `tests/executar_testes.sh` | Executor dos testes léxicos e sintáticos |
+| `tests/executar_testes.sh` | Executor dos testes léxicos, sintáticos e semânticos |
 
 ### Reconhecimento das expressões
 
 | Função | Responsabilidade |
 |---|---|
-| `parserPrimario` | Números, variáveis e expressões entre parênteses |
+| `parserPrimario` | Números, variáveis (consultando a tabela de símbolos) e expressões entre parênteses |
 | `parserProduto` | Multiplicação e divisão |
 | `parserSoma` | Soma e subtração |
 | `parserComparacao` | Comparações entre expressões aritméticas |
@@ -154,7 +178,7 @@ print X
 | `parserExpressaoAritmetica` | Exige resultado de categoria aritmética |
 | `parserExpressaoRelacional` | Exige resultado de categoria relacional |
 
-A organização por níveis preserva a precedência das operações. Os operadores `and` e `or` permanecem no mesmo nível, conforme a gramática.
+Cada função devolve um `ResultadoExpressao`, com a categoria sintática (aritmética ou relacional) e o tipo semântico. A organização por níveis preserva a precedência das operações. Os operadores `and` e `or` permanecem no mesmo nível, conforme a gramática.
 
 ## Divisão da etapa sintática
 
@@ -165,8 +189,8 @@ A organização por níveis preserva a precedência das operações. Os operador
 | S03 | Elder | Expressões aritméticas, relacionais e booleanas | Implementada e integrada |
 | S04 | Gabriel | Comandos, blocos e lista de comandos | Implementada e integrada |
 | S05 | Gabriel | Suíte léxica e sintática e executor | Implementada e executada |
-| S06 | Elder | Integração da main, Makefile e documentação | Implementada, com documentação em atualização |
-| S07 | Ambos | Revisão cruzada e preparação da apresentação | Em andamento |
+| S06 | Elder | Integração da main, Makefile e documentação | Implementada e integrada |
+| S07 | Ambos | Revisão cruzada e preparação da apresentação | Em andamento; roteiro em `docs/APRESENTACAO.md` |
 
 As expressões ficaram em `src/parser.cpp`, junto ao núcleo do parser. Os comandos foram implementados em `src/parser_comandos.cpp`.
 
@@ -178,188 +202,102 @@ As expressões ficaram em `src/parser.cpp`, junto ao núcleo do parser. Os coman
 - Mensagens de erro com descrição e número da linha.
 - Verificação de EOF para garantir o reconhecimento completo da entrada.
 
-## Análise semântica — planejamento
+## Análise semântica
 
-A implementação será baseada nos conceitos apresentados nos slides
+A implementação segue os conceitos dos slides
 [Conteúdo 06 — Análise Semântica](https://docs.google.com/presentation/d/19NGwm1E4w9uXxldfnLYw5RAFNKz1ye9RurFxEChlQ-4/edit).
+Os slides não especificam todas as regras da GYH. As regras adotadas pela dupla estão em [docs/SEMANTICO.md](docs/SEMANTICO.md).
 
-A etapa acrescentará uma tabela de símbolos e verificações de nomes e tipos ao analisador existente.
+A análise ocorre durante o reconhecimento sintático, no modo `--semantico`. Os modos léxico e sintático não calculam tipos.
 
-Todas as tarefas semânticas abaixo estão pendentes. A divisão de trabalho e as regras propostas são decisões de organização da dupla. Os slides não especificam todas as regras semânticas da GYH.
+### O que é verificado
 
-### Objetivo
-
-| Situação | Verificação planejada |
+| Situação | Verificação |
 |---|---|
-| `X[integer]` | Registrar nome, tipo e linha da declaração |
-| `read X` | Consultar se X foi declarada |
-| `print X` | Consultar se X foi declarada |
-| `X << Y + 2` | Consultar X e Y, determinar o tipo da expressão e conferir a atribuição |
-| `if X < Y then print X` | Conferir os tipos dos operandos |
-| Duas declarações de X | Verificar duplicidade conforme a regra definida para o escopo |
+| `X[integer]` | Registra nome, tipo e linha da declaração |
+| Duas declarações do mesmo nome | Erro, com a linha da declaração anterior |
+| `read X`, `print X` | X precisa estar declarada |
+| `X << Y + 2` | X e Y precisam estar declaradas; o tipo da expressão é calculado e comparado ao de X |
+| `if X < Y then ...` | Os operandos da comparação precisam ser numéricos |
+| `and` / `or` | Exigem operandos lógicos |
+
+Regras principais:
+
+- Escopo global; um nome não pode ser declarado duas vezes.
+- `+`, `-` e `*` resultam em real quando algum operando é real; `/` sempre resulta em real.
+- `integer` só recebe inteiro; `float` recebe inteiro ou real. Não há conversão implícita de real para inteiro.
+- Parênteses preservam o tipo da expressão interna.
+- A análise termina no primeiro erro.
+
+### Como funciona
+
+- `semantico.h` / `semantico.cpp`: `Semantico` guarda um `std::unordered_map<std::string, Simbolo>` (nome, tipo e linha) e a flag de erro. As consultas usam `find` e nunca inserem nomes ausentes.
+- Cada função de expressão do parser devolve um `ResultadoExpressao` com categoria sintática e tipo semântico.
+- As regras de tipo são `semanticoTipoAritmetico`, `semanticoTipoComparacao`, `semanticoTipoBooleano` e `semanticoVerificarAtribuicao`.
+- A linha de um erro de operação é a do operador; a de uma atribuição incompatível é a do `<<`.
+
+As falhas das três funções de operador não ocorrem em programas reais, porque a sintaxe já rejeita operandos lógicos em contas e numéricos em `and`/`or`. O erro de tipos que um programa pode provocar é a atribuição incompatível. Os detalhes estão em [docs/SEMANTICO.md](docs/SEMANTICO.md).
 
 ### Divisão de trabalho
 
-| ID | Responsável | Entrega | Dependência |
+| ID | Responsável | Entrega | Situação |
 |---|---|---|---|
-| M01 | Ambos | Definir tipos, conversões, divisão, escopo e interfaces | Nenhuma |
-| M02 | Elder | Implementar a tabela de símbolos e os diagnósticos semânticos | Contrato de M01 |
-| M03 | Elder | Registrar declarações e consultar variáveis nos pontos de uso | M02 |
-| M04 | Gabriel | Propagar tipos e verificar operações aritméticas, relacionais e booleanas | Política de M01 e interface de M02 |
-| M05 | Gabriel | Verificar compatibilidade de atribuições e tipos das condições | M03 e M04 |
-| M06 | Elder | Integrar modo semântico, main, Makefile e documentação | M02 a M05 |
-| M07 | Ambos | Implementar testes, revisar o código e preparar a apresentação | M02 a M06 |
+| M01 | Ambos | Tipos, conversões, divisão, escopo e interfaces | Concluída (docs/SEMANTICO.md) |
+| M02 | Elder | Tabela de símbolos e diagnósticos semânticos | Concluída |
+| M03 | Elder | Registro de declarações e consulta nos pontos de uso | Concluída |
+| M04 | Gabriel | Propagação de tipos e operações aritméticas, relacionais e booleanas | Concluída |
+| M05 | Gabriel | Compatibilidade das atribuições e tipos das condições | Concluída |
+| M06 | Elder | Modo semântico, main, Makefile e documentação | Concluída |
+| M07 | Ambos | Testes, revisão e apresentação | Testes e roteiro concluídos; revisão cruzada em andamento |
 
-Elder prepara os testes de declaração, duplicidade e nomes não declarados.
+### Validação
 
-Gabriel prepara os testes de operações, condições e atribuições.
-
-Cada integrante revisa o código e os testes do colega.
-
-### Estruturas propostas
-
-Cada símbolo guardará:
-
-- Nome da variável.
-- Tipo declarado.
-- Linha da declaração.
-
-Estrutura proposta para armazenamento em C++17:
-
-```cpp
-std::unordered_map<std::string, Simbolo>
-```
-
-A chave será o nome da variável, e o valor será seu registro.
-
-As consultas deverão usar uma operação como `find`, evitando inserir entradas para nomes ausentes.
-
-Tipos semânticos propostos:
-
-```cpp
-enum class TipoSemantico {
-    INTEIRO,
-    REAL,
-    LOGICO,
-    INVALIDO
-};
-```
-
-`LOGICO` representa resultados de condições. A gramática atual permite declarar variáveis dos tipos `integer` e `float`.
-
-A `CategoriaExpressao` existente descreve a forma sintática da expressão. O tipo semântico acrescentará informações sobre os tipos de seus operandos e resultados.
-
-### Arquivos planejados
-
-| Arquivo | Responsabilidade |
+| Grupo | Cobertura |
 |---|---|
-| `include/semantico.h` | Tipos, registro de símbolo, estado semântico e interface |
-| `src/semantico.cpp` | Tabela de símbolos, consultas, compatibilidade e erros |
-| `include/parser.h` | Conexão entre parser e estado semântico e resultados das expressões |
-| `src/parser.cpp` | Registro das declarações, consulta de variáveis e propagação de tipos |
-| `src/parser_comandos.cpp` | Verificações semânticas dos comandos |
-| `src/main.cpp` | Inicialização e seleção do modo semântico |
-| `Makefile` | Compilação e execução dos testes |
-| `tests/semantico/` | Programas válidos, inválidos e diagnósticos esperados |
-| `tests/executar_testes.sh` | Integração da suíte semântica |
-
-### Funções planejadas
-
-| Função | Responsabilidade | Responsável |
-|---|---|---|
-| `semanticoInicializar` | Iniciar uma análise com tabela vazia e estado de erro limpo | Elder |
-| `semanticoDeclarar` | Registrar nome, tipo e linha, verificando duplicidade | Elder |
-| `semanticoBuscar` | Consultar um símbolo sem inserir nomes ausentes | Elder |
-| `semanticoExigirDeclarada` | Diagnosticar uso de variável não declarada | Elder |
-| `semanticoErro` | Apresentar diagnóstico e registrar falha | Elder |
-| `semanticoTipoAritmetico` | Verificar operandos e determinar o tipo da operação | Gabriel |
-| `semanticoTipoComparacao` | Verificar operandos e produzir tipo lógico | Gabriel |
-| `semanticoTipoBooleano` | Exigir operandos lógicos em and/or | Gabriel |
-| `semanticoVerificarAtribuicao` | Conferir compatibilidade entre destino e expressão | Gabriel |
-
-Os nomes representam a interface inicial proposta. As assinaturas serão combinadas antes da integração.
-
-### Regras a definir pela dupla
-
-| Tema | Proposta ou pendência |
-|---|---|
-| Escopo | Proposta de tabela global, considerando as declarações em `[dec]` |
-| Declarações duplicadas | Proposta de rejeitar um nome declarado duas vezes |
-| Variável não declarada | Rejeitar uso em expressões, destino de atribuição, entrada e saída |
-| Operações entre integer e float | Definir se haverá promoção de tipos ou exigência de tipos iguais |
-| Atribuição entre tipos | Definir quais conversões serão permitidas |
-| Divisão | Definir o tipo resultante para operandos inteiros, reais e mistos |
-| Comparações | Definir a compatibilidade dos operandos numéricos |
-| Inicialização | Verificação de uso antes de receber valor ainda sem requisito definido |
-| Diagnósticos | Proposta de interromper no primeiro erro, indicando linha e descrição |
-
-Antes de implementar as regras de compatibilidade, a dupla registrará exemplos aceitos e rejeitados para cada decisão.
-
-### Sequência planejada da análise
-
-1. A main inicializa o estado semântico e o conecta ao parser.
-2. Uma declaração completa registra a variável e seu tipo.
-3. O uso de uma variável consulta a tabela.
-4. As funções de expressão propagam os tipos dos operandos.
-5. As operações verificam compatibilidade e determinam o resultado.
-6. A atribuição compara o tipo da expressão com o tipo do destino.
-7. As falhas são propagadas até a main.
-
-### Organização da implementação
-
-1. Definir as regras e a interface compartilhada.
-2. Implementar a tabela de símbolos.
-3. Integrar declarações e consultas.
-4. Implementar a propagação e a verificação de tipos.
-5. Integrar os comandos e o modo semântico.
-6. Executar os testes semânticos e os 66 testes anteriores.
-
-Elder e Gabriel combinarão as alterações em `parser.cpp`, principalmente nas funções de expressão e em `parserPrimario`.
-
-Elder centralizará as alterações na main e no Makefile.
-
-Os modos léxico e sintático continuarão disponíveis. A checagem semântica será ativada no modo correspondente.
-
-O comando futuro proposto será:
-
-```bash
-./lexer programa.gyh --semantico
-```
-
-Esse modo ainda será implementado.
-
-### Validação planejada
-
-| Grupo | Casos |
-|---|---|
-| Declarações | Nome único, múltiplas variáveis e duplicidade |
-| Uso de nomes | Variável ausente em expressão, atribuição, read, print e condição |
-| Expressões | Literais, variáveis, parênteses e combinações de tipos |
-| Atribuição | Tipos iguais e conversões aceitas ou rejeitadas conforme M01 |
-| Divisão | Operandos inteiros, reais e mistos conforme M01 |
-| Condições | Comparações e combinações booleanas |
-| Diagnósticos | Linha, nome da variável e tipos envolvidos quando aplicável |
-| Estado da análise | Análises independentes iniciam com tabela vazia |
+| Declarações | Nome único, várias variáveis, nomes parecidos, duplicidade (inclusive três vezes e com tipo diferente) |
+| Uso de nomes | Variável ausente em destino, expressão, `read`, `print`, `if` e `while`; diferença entre maiúsculas |
+| Expressões | Literais, variáveis, parênteses, inteiros, reais e mistos |
+| Atribuição | Tipos iguais, promoção de inteiro para real e rejeição de real para inteiro |
+| Divisão | Sempre real, inclusive `4 / 2` |
+| Condições | Comparações mistas e combinações com `and`/`or` |
+| Diagnósticos | Linha e trecho da mensagem conferidos |
+| Estado da análise | Testes unitários confirmam que análises reiniciam com tabela vazia |
 | Regressão | Os 66 testes léxicos e sintáticos continuam passando |
 
 ### Critérios de conclusão da etapa semântica
 
-- [ ] Regras e conversões documentadas.
-- [ ] Interface compartilhada definida.
-- [ ] Tabela de símbolos implementada.
-- [ ] Declarações registradas e duplicidade tratada.
-- [ ] Variáveis consultadas em todos os pontos de uso.
-- [ ] Tipos propagados pelas expressões.
-- [ ] Operações e atribuições verificadas.
-- [ ] Diagnósticos semânticos implementados.
-- [ ] Modo semântico integrado à main.
-- [ ] Makefile atualizado.
-- [ ] Testes semânticos executados.
-- [ ] Testes anteriores continuam passando.
-- [ ] Documentação atualizada.
+- [x] Regras e conversões documentadas.
+- [x] Interface compartilhada definida.
+- [x] Tabela de símbolos implementada.
+- [x] Declarações registradas e duplicidade tratada.
+- [x] Variáveis consultadas em todos os pontos de uso.
+- [x] Tipos propagados pelas expressões.
+- [x] Operações e atribuições verificadas.
+- [x] Diagnósticos semânticos implementados.
+- [x] Modo semântico integrado à main.
+- [x] Makefile atualizado.
+- [x] Testes semânticos executados.
+- [x] Testes anteriores continuam passando.
+- [x] Documentação atualizada.
 - [ ] Revisão cruzada e preparação da apresentação concluídas.
 
-A detecção de variável não inicializada, avaliação de valores e geração de código serão avaliadas separadamente caso entrem no escopo solicitado pelo professor.
+A detecção de variável não inicializada, a avaliação de valores e a geração de código não fazem parte do escopo implementado.
+
+## Entrega
+
+O pacote de entrega (`entrega_AP2_AP3.zip`) reúne os arquivos versionados: código-fonte (`src/`, `include/`), `Makefile`, testes, exemplos, autômatos e documentação. Não inclui o executável nem a pasta `build/`.
+
+Para gerar o pacote a partir da versão commitada:
+
+```bash
+git archive --format=zip --prefix=Compilador/ -o entrega_AP2_AP3.zip HEAD
+```
+
+Para conferir antes de enviar, em uma pasta nova:
+
+```bash
+unzip entrega_AP2_AP3.zip && cd Compilador && make && make test
+```
 
 ## Fluxo de trabalho da dupla
 
@@ -390,5 +328,3 @@ Branches sugeridas para a etapa semântica:
 | `feature/semantico-simbolos` | Tabela, declarações e consultas |
 | `feature/semantico-tipos` | Operações, condições e atribuições |
 | `feature/semantico-integracao` | Integração dos módulos, execução e testes |
-
-Antes de Gabriel iniciar a parte de tipos, a dupla combinará o contrato das estruturas e funções compartilhadas.

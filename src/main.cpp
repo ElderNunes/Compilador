@@ -74,10 +74,7 @@ if (modoSintatico || modoSemantico) {
 
     if (sucesso) {
         if (modoSemantico) {
-            printf(
-                "Verificações de declarações concluídas. "
-                "Checagem de tipos pendente.\n"
-            );
+            printf("Programa semanticamente válido.\n");
         } else {
             printf("Programa sintaticamente válido.\n");
         }
