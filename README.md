@@ -24,7 +24,6 @@ Etapa atual: **análises léxica, sintática e semântica implementadas e testad
 - [Documentação histórica da AP1](docs/LEXICO-AP1.md)
 - [Exemplo de fatorial na sintaxe repaginada](examples/sintatico/fatorial.gyh)
 - [Regras e decisões da análise semântica](docs/SEMANTICO.md)
-- [Roteiro de demonstração e revisão cruzada](docs/APRESENTACAO.md)
 
 ## Compilar e executar
 
@@ -190,7 +189,7 @@ Cada função devolve um `ResultadoExpressao`, com a categoria sintática (aritm
 | S04 | Gabriel | Comandos, blocos e lista de comandos | Implementada e integrada |
 | S05 | Gabriel | Suíte léxica e sintática e executor | Implementada e executada |
 | S06 | Elder | Integração da main, Makefile e documentação | Implementada e integrada |
-| S07 | Ambos | Revisão cruzada e preparação da apresentação | Em andamento; roteiro em `docs/APRESENTACAO.md` |
+| S07 | Ambos | Revisão cruzada e preparação da apresentação | Em andamento |
 
 As expressões ficaram em `src/parser.cpp`, junto ao núcleo do parser. Os comandos foram implementados em `src/parser_comandos.cpp`.
 
