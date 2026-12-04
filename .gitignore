@@ -6,3 +6,6 @@
 
 # Configuracoes locais do editor
 /.vscode/
+
+# Pacote de entrega gerado localmente
+/entrega_*.zip
